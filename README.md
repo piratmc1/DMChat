@@ -51,11 +51,12 @@ chat:
   discord-to-minecraft: true
 
 format:
+  minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
   minecraft-to-discord: "**{player}**: {message}"
   discord-to-minecraft: "&8[&9Discord&8] &f{user}&7: &f{message}"
 ```
 
-The Minecraft-to-Discord format supports `{player}` and `{message}`. The Discord-to-Minecraft format supports `{user}` and `{message}`. Minecraft color codes using `&` are supported in the in-game format.
+The in-game chat format (`minecraft-chat`) and Minecraft-to-Discord format support `{player}` and `{message}`. The Discord-to-Minecraft format supports `{user}` and `{message}`. Minecraft color codes using `&` are supported in in-game formats. If you already have a config file, add `minecraft-chat` under `format` to customize the in-game chat appearance.
 
 ## Command and permission
 
