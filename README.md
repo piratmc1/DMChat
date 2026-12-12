@@ -90,8 +90,13 @@ gradle build
 
 The DMChat JAR is created in `build/libs/`. Install both the MCore JAR built with JDA and the DMChat JAR on your server.
 
-## Credits
+## License
 
-Created and maintained by Date44 for PiratMC.
+See the repository's license file for usage and distribution terms.
+
+Created and maintained by Date44.
 
 Copyright (c) 2026 Date44.
+
+Licensed under the GNU General Public License v3.0.
+See [LICENSE](LICENSE) for details.
