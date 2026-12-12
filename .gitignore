@@ -1,0 +1,13 @@
+# Gradle
+.gradle/
+build/
+
+# IntelliJ IDEA
+.idea/
+*.iml
+
+# Local machine files
+.DS_Store
+
+# Runtime configuration may contain a private Discord bot token
+plugins/DMChat/config.yml

@@ -1,0 +1,17 @@
+discord:
+  # Create a bot in the Discord Developer Portal and invite it to your server.
+  # Enable the Message Content Intent in the bot settings to receive messages.
+  enabled: true
+  token: "YOUR_BOT_TOKEN_HERE"
+  # Enable Developer Mode in Discord, then right-click the text channel and choose Copy Channel ID.
+  channel-id: ""
+
+chat:
+  minecraft-to-discord: true
+  discord-to-minecraft: true
+
+format:
+  # Available placeholders: {player}, {message}
+  minecraft-to-discord: "**{player}**: {message}"
+  # Available placeholders: {user}, {message}. Minecraft colors use & codes.
+  discord-to-minecraft: "&8[&9Discord&8] &f{user}&7: &f{message}"

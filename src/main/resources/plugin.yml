@@ -1,0 +1,19 @@
+name: DMChat
+version: '${version}'
+
+main: com.date44.dMChat.DMChat
+api-version: '26.3'
+load: POSTWORLD
+depend:
+  - MCore
+
+commands:
+  dmchat:
+    description: Управление DMChat
+    usage: /dmchat reload
+    permission: dmchat.admin
+
+permissions:
+  dmchat.admin:
+    description: Позволяет перезагружать конфигурацию DMChat
+    default: op
