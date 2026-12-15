@@ -5,6 +5,7 @@ A plugin that bridges a Paper Minecraft server chat with a Discord text channel.
 ## Features
 
 - Two-way message forwarding between Minecraft and Discord.
+- Configurable join and leave notifications in both Minecraft and Discord.
 - Configurable message formats and independent toggles for each direction in `config.yml`.
 - Reload settings and reconnect the Discord bot with `/dmchat reload`.
 - JDA and its libraries are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
@@ -50,13 +51,23 @@ chat:
   minecraft-to-discord: true
   discord-to-minecraft: true
 
+join-leave:
+  to-minecraft: true
+  to-discord: true
+  join:
+    minecraft: "&8[&a+&8] &f{player} &7присоединился к серверу"
+    discord: "**{player}** присоединился к серверу"
+  leave:
+    minecraft: "&8[&c-&8] &f{player} &7покинул сервер"
+    discord: "**{player}** покинул сервер"
+
 format:
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
   minecraft-to-discord: "**{player}**: {message}"
   discord-to-minecraft: "&8[&9Discord&8] &f{user}&7: &f{message}"
 ```
 
-The in-game chat format (`minecraft-chat`) and Minecraft-to-Discord format support `{player}` and `{message}`. The Discord-to-Minecraft format supports `{user}` and `{message}`. Minecraft color codes using `&` are supported in in-game formats. If you already have a config file, add `minecraft-chat` under `format` to customize the in-game chat appearance.
+The in-game chat format (`minecraft-chat`) and Minecraft-to-Discord format support `{player}` and `{message}`. The Discord-to-Minecraft format supports `{user}` and `{message}`. Join and leave formats support `{player}`. Minecraft color codes using `&` are supported in in-game formats. If you already have a config file, add the `join-leave` section (and `minecraft-chat` under `format`) to customize the messages. Set `to-minecraft` or `to-discord` to `false` to disable custom join/leave notifications on the corresponding side. An empty format also skips that notification; in Minecraft, the default join/leave message is left unchanged.
 
 ## Command and permission
 

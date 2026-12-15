@@ -13,6 +13,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class ChatListener implements Listener {
+    private static final String DEFAULT_CHAT_FORMAT = "&8[&f{player}&8] &7» &f{message}";
     private static final Pattern FORMAT_PLACEHOLDER = Pattern.compile("\\{(player|message)}");
     private static final LegacyComponentSerializer LEGACY_SERIALIZER =
             LegacyComponentSerializer.legacyAmpersand();
@@ -26,12 +27,13 @@ public final class ChatListener implements Listener {
     @EventHandler
     public void onChat(AsyncChatEvent event) {
         String chatFormat = plugin.getConfig().getString(
-                "format.minecraft-chat", "&8[&f{player}&8] &7» &f{message}");
+                "format.minecraft-chat",
+                DEFAULT_CHAT_FORMAT);
         event.renderer(ChatRenderer.viewerUnaware(
                 (player, displayName, message) -> renderMessage(chatFormat, displayName, message)));
 
-        String message = PlainTextComponentSerializer.plainText().serialize(event.message());
-        plugin.forwardToDiscord(event.getPlayer().getName(), message);
+        String plainMessage = PlainTextComponentSerializer.plainText().serialize(event.message());
+        plugin.forwardToDiscord(event.getPlayer().getName(), plainMessage);
     }
 
     private Component renderMessage(String format, Component displayName, Component message) {
@@ -40,8 +42,11 @@ public final class ChatListener implements Listener {
         int previousEnd = 0;
 
         while (matcher.find()) {
-            rendered.append(LEGACY_SERIALIZER.deserialize(format.substring(previousEnd, matcher.start())));
-            rendered.append(matcher.group(1).equals("player") ? displayName : message);
+            String literalPart = format.substring(previousEnd, matcher.start());
+            rendered.append(LEGACY_SERIALIZER.deserialize(literalPart));
+
+            boolean isPlayerPlaceholder = "player".equals(matcher.group(1));
+            rendered.append(isPlayerPlaceholder ? displayName : message);
             previousEnd = matcher.end();
         }
 

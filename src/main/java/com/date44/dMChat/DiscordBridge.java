@@ -8,6 +8,14 @@ import net.dv8tion.jda.api.requests.GatewayIntent;
 import java.util.EnumSet;
 
 public final class DiscordBridge {
+    private static final String DEFAULT_DISCORD_TO_MINECRAFT_FORMAT =
+            "&8[&9Discord&8] &f{user}&7: &f{message}";
+    private static final String DEFAULT_MINECRAFT_TO_DISCORD_FORMAT =
+            "**{player}**: {message}";
+    private static final int DISCORD_MESSAGE_LIMIT = 2000;
+    private static final int TRUNCATED_MESSAGE_LIMIT = DISCORD_MESSAGE_LIMIT - 3;
+    private static final String ZERO_WIDTH_SPACE = "\u200B";
+
     private final DMChat plugin;
     private final String token;
     private final String channelId;
@@ -20,7 +28,8 @@ public final class DiscordBridge {
         this.token = token;
         this.channelId = channelId;
         this.minecraftMessageFormat = plugin.getConfig().getString(
-                "format.discord-to-minecraft", "&8[&9Discord&8] &f{user}&7: &f{message}");
+                "format.discord-to-minecraft",
+                DEFAULT_DISCORD_TO_MINECRAFT_FORMAT);
     }
 
     public void start() {
@@ -28,7 +37,10 @@ public final class DiscordBridge {
                         token,
                         EnumSet.of(GatewayIntent.GUILD_MESSAGES, GatewayIntent.MESSAGE_CONTENT))
                 .addEventListeners(new DiscordChatListener(
-                        plugin, channelId, minecraftMessageFormat, availableChannel -> channel = availableChannel))
+                        plugin,
+                        channelId,
+                        minecraftMessageFormat,
+                        readyChannel -> channel = readyChannel))
                 .build();
     }
 
@@ -39,16 +51,33 @@ public final class DiscordBridge {
         }
 
         String format = plugin.getConfig().getString(
-                "format.minecraft-to-discord", "**{player}**: {message}");
-        String output = format.replace("{player}", playerName).replace("{message}", message)
-                .replace("@", "@\u200B");
-        if (output.length() > 2000) {
-            output = output.substring(0, 1997) + "...";
+                "format.minecraft-to-discord",
+                DEFAULT_MINECRAFT_TO_DISCORD_FORMAT);
+        String output = format
+                .replace("{player}", playerName)
+                .replace("{message}", message);
+        sendToChannel(target, output);
+    }
+
+    public void sendRawMessage(String content) {
+        TextChannel target = channel;
+        if (target == null) {
+            return;
+        }
+        sendToChannel(target, content);
+    }
+
+    private void sendToChannel(TextChannel target, String content) {
+        // Escape the @ symbol so messages do not create mentions in Discord.
+        String output = content.replace("@", "@" + ZERO_WIDTH_SPACE);
+        if (output.length() > DISCORD_MESSAGE_LIMIT) {
+            output = output.substring(0, TRUNCATED_MESSAGE_LIMIT) + "...";
         }
 
         target.sendMessage(output).queue(
                 ignored -> { },
-                error -> plugin.getLogger().warning("Не удалось отправить сообщение в Discord: " + error.getMessage()));
+                error -> plugin.getLogger().warning(
+                        "Не удалось отправить сообщение в Discord: " + error.getMessage()));
     }
 
     public void stop() {

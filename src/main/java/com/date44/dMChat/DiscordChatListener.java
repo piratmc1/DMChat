@@ -9,6 +9,9 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import java.util.function.Consumer;
 
 public final class DiscordChatListener extends ListenerAdapter {
+    private static final LegacyComponentSerializer LEGACY_SERIALIZER =
+            LegacyComponentSerializer.legacyAmpersand();
+
     private final DMChat plugin;
     private final String channelId;
     private final String minecraftMessageFormat;
@@ -30,7 +33,8 @@ public final class DiscordChatListener extends ListenerAdapter {
         TextChannel channel = event.getJDA().getTextChannelById(channelId);
         channelReady.accept(channel);
         if (channel == null) {
-            plugin.getLogger().warning("Discord-бот подключён, но заданный канал не найден или недоступен.");
+            plugin.getLogger().warning(
+                    "Discord-бот подключён, но заданный канал не найден или недоступен.");
             return;
         }
         plugin.getLogger().info("Discord-бот подключён. Канал: #" + channel.getName() + ".");
@@ -56,7 +60,9 @@ public final class DiscordChatListener extends ListenerAdapter {
         String formatted = minecraftMessageFormat
                 .replace("{user}", username)
                 .replace("{message}", message);
-        var component = LegacyComponentSerializer.legacyAmpersand().deserialize(formatted);
-        plugin.getServer().getScheduler().runTask(plugin, () -> plugin.getServer().broadcast(component));
+        var component = LEGACY_SERIALIZER.deserialize(formatted);
+        plugin.getServer().getScheduler().runTask(
+                plugin,
+                () -> plugin.getServer().broadcast(component));
     }
 }

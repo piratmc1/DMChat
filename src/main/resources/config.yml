@@ -3,17 +3,35 @@ discord:
   # Enable the Message Content Intent in the bot settings to receive messages.
   enabled: true
   token: "YOUR_BOT_TOKEN_HERE"
-  # Enable Developer Mode in Discord, then right-click the text channel and choose Copy Channel ID.
+  # Enable Developer Mode in Discord, right-click the text channel,
+  # and choose "Copy Channel ID".
   channel-id: ""
 
 chat:
+  # Forward messages from Minecraft to Discord.
   minecraft-to-discord: true
+  # Forward messages from Discord to Minecraft.
   discord-to-minecraft: true
+
+join-leave:
+  # Show configured join/leave messages in Minecraft instead of the default ones.
+  to-minecraft: true
+  # Send join/leave notifications to Discord.
+  to-discord: true
+  # Available placeholder: {player}. Minecraft colors use & codes.
+  join:
+    minecraft: "&8[&a+&8] &f{player} &7присоединился к серверу"
+    discord: "**{player}** присоединился к серверу"
+  leave:
+    minecraft: "&8[&c-&8] &f{player} &7покинул сервер"
+    discord: "**{player}** покинул сервер"
 
 format:
   # In-game chat format. Available placeholders: {player}, {message}
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
+  # Format for messages forwarded from Minecraft to Discord.
   # Available placeholders: {player}, {message}
   minecraft-to-discord: "**{player}** &7» {message}"
+  # Format for messages forwarded from Discord to Minecraft.
   # Available placeholders: {user}, {message}. Minecraft colors use & codes.
   discord-to-minecraft: "&8[&9Discord&8] &f{user}&7 &7» &f{message}"
