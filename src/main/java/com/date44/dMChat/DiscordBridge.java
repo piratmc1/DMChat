@@ -77,7 +77,7 @@ public final class DiscordBridge {
         target.sendMessage(output).queue(
                 ignored -> { },
                 error -> plugin.getLogger().warning(
-                        "Не удалось отправить сообщение в Discord: " + error.getMessage()));
+                        "Could not send message to Discord: " + error.getMessage()));
     }
 
     public void stop() {

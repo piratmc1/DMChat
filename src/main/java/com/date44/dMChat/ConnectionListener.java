@@ -15,13 +15,13 @@ public final class ConnectionListener implements Listener {
             LegacyComponentSerializer.legacyAmpersand();
 
     private static final String DEFAULT_JOIN_MINECRAFT =
-            "&8[&a+&8] &f{player} &7присоединился к серверу";
+            "&8[&a+&8] &f{player} &7joined the server";
     private static final String DEFAULT_JOIN_DISCORD =
-            "**{player}** присоединился к серверу";
+            "**{player}** joined the server";
     private static final String DEFAULT_LEAVE_MINECRAFT =
-            "&8[&c-&8] &f{player} &7покинул сервер";
+            "&8[&c-&8] &f{player} &7left the server";
     private static final String DEFAULT_LEAVE_DISCORD =
-            "**{player}** покинул сервер";
+            "**{player}** left the server";
 
     private final DMChat plugin;
 

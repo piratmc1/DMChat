@@ -34,10 +34,10 @@ public final class DiscordChatListener extends ListenerAdapter {
         channelReady.accept(channel);
         if (channel == null) {
             plugin.getLogger().warning(
-                    "Discord-бот подключён, но заданный канал не найден или недоступен.");
+                    "Discord bot connected, but the configured channel was not found or is unavailable.");
             return;
         }
-        plugin.getLogger().info("Discord-бот подключён. Канал: #" + channel.getName() + ".");
+        plugin.getLogger().info("Discord bot connected. Channel: #" + channel.getName() + ".");
     }
 
     @Override

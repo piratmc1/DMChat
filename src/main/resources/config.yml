@@ -20,11 +20,11 @@ join-leave:
   to-discord: true
   # Available placeholder: {player}. Minecraft colors use & codes.
   join:
-    minecraft: "&8[&a+&8] &f{player} &7присоединился к серверу"
-    discord: "**{player}** присоединился к серверу"
+    minecraft: "&8[&a+&8] &f{player} &7joined the server"
+    discord: "**{player}** joined the server"
   leave:
-    minecraft: "&8[&c-&8] &f{player} &7покинул сервер"
-    discord: "**{player}** покинул сервер"
+    minecraft: "&8[&c-&8] &f{player} &7left the server"
+    discord: "**{player}** left the server"
 
 format:
   # In-game chat format. Available placeholders: {player}, {message}

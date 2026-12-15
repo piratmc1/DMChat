@@ -9,11 +9,11 @@ depend:
 
 commands:
   dmchat:
-    description: Управление DMChat
+    description: Manage DMChat
     usage: /dmchat reload
     permission: dmchat.admin
 
 permissions:
   dmchat.admin:
-    description: Позволяет перезагружать конфигурацию DMChat
+    description: Allows reloading the DMChat configuration
     default: op

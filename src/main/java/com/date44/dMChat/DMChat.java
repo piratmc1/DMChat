@@ -42,14 +42,14 @@ public final class DMChat extends JavaPlugin {
 
         if (!sender.hasPermission(ADMIN_PERMISSION)) {
             sender.sendMessage(Component.text(
-                    "У вас нет прав для этой команды.",
+                    "You do not have permission to use this command.",
                     NamedTextColor.RED));
             return true;
         }
 
         if (args.length != 1 || !args[0].equalsIgnoreCase(RELOAD_SUBCOMMAND)) {
             sender.sendMessage(Component.text(
-                    "Использование: /dmchat reload",
+                    "Usage: /dmchat reload",
                     NamedTextColor.YELLOW));
             return true;
         }
@@ -57,7 +57,7 @@ public final class DMChat extends JavaPlugin {
         reloadConfig();
         restartDiscordBridge();
         sender.sendMessage(Component.text(
-                "Конфигурация DMChat перезагружена.",
+                "DMChat configuration reloaded.",
                 NamedTextColor.GREEN));
         return true;
     }
@@ -81,19 +81,19 @@ public final class DMChat extends JavaPlugin {
 
     private void startDiscordBridge() {
         if (!getConfig().getBoolean("discord.enabled", true)) {
-            getLogger().info("Связь с Discord отключена в конфигурации.");
+            getLogger().info("Discord bridge is disabled in the configuration.");
             return;
         }
 
         String token = getConfig().getString("discord.token", "").trim();
         String channelId = getConfig().getString("discord.channel-id", "").trim();
         if (token.isEmpty() || token.equals(TOKEN_PLACEHOLDER)) {
-            getLogger().warning("Токен Discord не настроен. Укажите discord.token в config.yml.");
+            getLogger().warning("Discord token is not configured. Set discord.token in config.yml.");
             return;
         }
         if (!channelId.matches(CHANNEL_ID_PATTERN)) {
             getLogger().warning(
-                    "Неверный Discord channel ID. Укажите ID текстового канала в config.yml.");
+                    "Invalid Discord channel ID. Set the text channel ID in config.yml.");
             return;
         }
 
@@ -102,7 +102,7 @@ public final class DMChat extends JavaPlugin {
             discordBridge.start();
         } catch (RuntimeException exception) {
             discordBridge = null;
-            getLogger().log(Level.SEVERE, "Не удалось запустить Discord-бота.", exception);
+            getLogger().log(Level.SEVERE, "Could not start the Discord bot.", exception);
         }
     }
 

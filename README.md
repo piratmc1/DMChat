@@ -1,23 +1,22 @@
 # DMChat
 
-A plugin that bridges a Paper Minecraft server chat with a Discord text channel. Player messages are sent to Discord, and messages from the selected Discord channel are shown in-game.
+**DMChat** is a plugin that bridges a Paper Minecraft server chat with a Discord text channel. Player messages are sent to Discord, messages from the selected Discord channel are shown in-game, and player join/leave notifications can be sent to both sides.
 
 ## Features
 
-- Two-way message forwarding between Minecraft and Discord.
-- Configurable join and leave notifications in both Minecraft and Discord.
-- Configurable message formats and independent toggles for each direction in `config.yml`.
-- Reload settings and reconnect the Discord bot with `/dmchat reload`.
-- JDA and its libraries are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
+- **Two-Way Chat Bridging** — Forwards Minecraft chat to Discord and Discord messages to Minecraft.
+- **Join and Leave Notifications** — Configurable notifications in Minecraft and Discord.
+- **Configurable Formats** — Customize chat and join/leave message formats in `config.yml`.
+- **Config Reload** — Reload settings and reconnect the Discord bot with `/dmchat reload`.
+- **Shared Libraries via MCore** — JDA and its dependencies are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
+- **No Database** — DMChat does not use or create a database.
 
 ## Requirements
 
-- Paper compatible with Paper API `26.3`.
+- Paper server compatible with plugin API `26.3`.
 - Java 25.
-- [MCore](https://github.com/piratmc1/MCore), installed **before DMChat**. Use an MCore build that includes JDA.
+- MCore installed and enabled before DMChat. Use an MCore build that includes JDA.
 - A Discord bot with access to your server and the selected text channel.
-
-DMChat does not require a database.
 
 ## Installation and setup
 
@@ -39,6 +38,18 @@ To copy a channel ID, enable **Developer Mode** in Discord settings, right-click
 
 **Security:** Never publish your bot token or commit it to Git. If it is exposed, reset it in the Discord Developer Portal and update your config.
 
+## Permissions
+
+| Permission | Description |
+|---|---|
+| `dmchat.admin` | Allows using `/dmchat reload` to reload configuration and reconnect the Discord bot. Granted to server operators by default. |
+
+## Commands
+
+| Command | Description | Permission |
+|---|---|---|
+| `/dmchat reload` | Reloads the config and reconnects the Discord bot. | `dmchat.admin` |
+
 ## Configuration
 
 ```yaml
@@ -55,35 +66,42 @@ join-leave:
   to-minecraft: true
   to-discord: true
   join:
-    minecraft: "&8[&a+&8] &f{player} &7присоединился к серверу"
-    discord: "**{player}** присоединился к серверу"
+    minecraft: "&8[&a+&8] &f{player} &7joined the server"
+    discord: "**{player}** joined the server"
   leave:
-    minecraft: "&8[&c-&8] &f{player} &7покинул сервер"
-    discord: "**{player}** покинул сервер"
+    minecraft: "&8[&c-&8] &f{player} &7left the server"
+    discord: "**{player}** left the server"
 
 format:
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
-  minecraft-to-discord: "**{player}**: {message}"
-  discord-to-minecraft: "&8[&9Discord&8] &f{user}&7: &f{message}"
+  minecraft-to-discord: "**{player}** &7» {message}"
+  discord-to-minecraft: "&8[&9Discord&8] &f{user}&7 &7» &f{message}"
 ```
 
-The in-game chat format (`minecraft-chat`) and Minecraft-to-Discord format support `{player}` and `{message}`. The Discord-to-Minecraft format supports `{user}` and `{message}`. Join and leave formats support `{player}`. Minecraft color codes using `&` are supported in in-game formats. If you already have a config file, add the `join-leave` section (and `minecraft-chat` under `format`) to customize the messages. Set `to-minecraft` or `to-discord` to `false` to disable custom join/leave notifications on the corresponding side. An empty format also skips that notification; in Minecraft, the default join/leave message is left unchanged.
+- `discord.enabled` — enables or disables the Discord bridge.
+- `discord.token` — Discord bot token. Never commit the real token.
+- `discord.channel-id` — ID of the text channel used for the bridge.
+- `chat.minecraft-to-discord` — forwards Minecraft chat to Discord.
+- `chat.discord-to-minecraft` — forwards Discord messages to Minecraft.
+- `join-leave.to-minecraft` — replaces the default Minecraft join/leave messages with the configured formats.
+- `join-leave.to-discord` — sends join/leave notifications to Discord.
+- `join-leave.join.*` and `join-leave.leave.*` — separate `minecraft` and `discord` formats for join and leave messages. Available placeholder: `{player}`.
+- `format.minecraft-chat` — in-game chat format. Available placeholders: `{player}`, `{message}`.
+- `format.minecraft-to-discord` — Minecraft-to-Discord chat format. Available placeholders: `{player}`, `{message}`.
+- `format.discord-to-minecraft` — Discord-to-Minecraft format. Available placeholders: `{user}`, `{message}`.
 
-## Command and permission
-
-| Command | Description | Permission |
-|---|---|---|
-| `/dmchat reload` | Reload the config and reconnect the Discord bot | `dmchat.admin` |
-
-The `dmchat.admin` permission is granted to server operators by default.
-
-## Purpose
-
-DMChat was created for the PiratMC server to connect its Minecraft chat with Discord and keep both communities in sync.
+Minecraft color codes using `&` are supported in in-game formats. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable custom join/leave notifications on the corresponding side. An empty format also skips that notification; in Minecraft, the default join/leave message is left unchanged. If an older config file does not contain the `join-leave` section, the defaults from the plugin code are used. Changes to `format.discord-to-minecraft` apply after `/dmchat reload`, which reconnects the Discord bot.
 
 ## Compatibility
 
-DMChat is developed primarily for the Minecraft and Paper version used by PiratMC. Compatibility with other server versions is not guaranteed.
+- Minecraft server software: Paper
+- Platform: Bukkit / Paper plugin API (Adventure)
+- Storage: none (no database)
+- Developed primarily for the Minecraft and Paper version used by the PiratMC server. Compatibility with other versions is not guaranteed.
+
+## Purpose
+
+DMChat was created for the PiratMC server to connect its Minecraft chat with Discord, keep both communities in sync, and announce player joins and leaves in both places.
 
 ## Build
 
