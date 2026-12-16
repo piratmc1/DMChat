@@ -11,6 +11,7 @@ repositories {
 dependencies {
     compileOnly("io.papermc.paper:paper-api:26.3.build.+")
     compileOnly("net.dv8tion:JDA:5.3.2")
+    compileOnly(files("../MCore/build/libs/MCore-1.0.0.jar"))
 }
 
 java {

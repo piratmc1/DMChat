@@ -45,6 +45,7 @@ public final class DiscordChatListener extends ListenerAdapter {
         if (!event.getChannel().getId().equals(channelId)
                 || event.getAuthor().isBot()
                 || event.getMessage().isWebhookMessage()
+                || plugin.isChatMuted()
                 || !plugin.getConfig().getBoolean("chat.discord-to-minecraft", true)) {
             return;
         }

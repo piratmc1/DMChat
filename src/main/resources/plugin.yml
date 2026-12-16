@@ -12,8 +12,20 @@ commands:
     description: Manage DMChat
     usage: /dmchat reload
     permission: dmchat.admin
+  mutechat:
+    description: Mute or unmute the global chat
+    usage: /mutechat <on|off|toggle|status>
+    permission: dmchat.mute
+    aliases:
+      - chatmute
 
 permissions:
   dmchat.admin:
     description: Allows reloading the DMChat configuration
     default: op
+  dmchat.mute:
+    description: Allows muting and unmuting the global chat
+    default: op
+  dmchat.mute.bypass:
+    description: Allows chatting while the global chat is muted
+    default: false

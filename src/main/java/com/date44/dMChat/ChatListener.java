@@ -26,6 +26,13 @@ public final class ChatListener implements Listener {
 
     @EventHandler
     public void onChat(AsyncChatEvent event) {
+        if (plugin.isChatMuted() && !plugin.canBypassMute(event.getPlayer())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(LEGACY_SERIALIZER.deserialize(
+                    "&cGlobal chat is currently muted."));
+            return;
+        }
+
         String chatFormat = plugin.getConfig().getString(
                 "format.minecraft-chat",
                 DEFAULT_CHAT_FORMAT);
