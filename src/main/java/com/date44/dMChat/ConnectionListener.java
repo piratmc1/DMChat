@@ -31,6 +31,9 @@ public final class ConnectionListener implements Listener {
 
     @EventHandler
     public void onPlayerJoin(PlayerJoinEvent event) {
+        if (!plugin.canBypassMute(event.getPlayer())) {
+            plugin.sendMuteNotice(event.getPlayer());
+        }
         handleConnectionMessage(
                 event.getPlayer(),
                 "join",

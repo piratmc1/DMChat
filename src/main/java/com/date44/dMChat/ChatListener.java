@@ -26,10 +26,10 @@ public final class ChatListener implements Listener {
 
     @EventHandler
     public void onChat(AsyncChatEvent event) {
-        if (plugin.isChatMuted() && !plugin.canBypassMute(event.getPlayer())) {
+        if (!plugin.canBypassMute(event.getPlayer())
+                && plugin.isPlayerMuted(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);
-            event.getPlayer().sendMessage(LEGACY_SERIALIZER.deserialize(
-                    "&cGlobal chat is currently muted."));
+            plugin.sendMuteNotice(event.getPlayer());
             return;
         }
 

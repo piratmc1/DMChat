@@ -8,7 +8,7 @@
 - **Join and Leave Notifications** — Configurable notifications in Minecraft and Discord.
 - **Configurable Formats** — Customize chat and join/leave message formats in `config.yml`.
 - **Config Reload** — Reload settings and reconnect the Discord bot with `/dmchat reload`.
-- **Global Chat Mute** — Mute or unmute both Minecraft and Discord chat with `/mutechat`. The mute state is persisted in the shared MCore database.
+- **Player Chat Mute** — Temporarily or permanently mute individual players with `/mute` and `/unmute`. Mutes are persisted in the shared MCore database and survive restarts.
 - **Shared Libraries via MCore** — JDA and its dependencies, as well as database access, are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
 
 ## Requirements
@@ -43,15 +43,16 @@ To copy a channel ID, enable **Developer Mode** in Discord settings, right-click
 | Permission | Description |
 |---|---|
 | `dmchat.admin` | Allows using `/dmchat reload` to reload configuration and reconnect the Discord bot. Granted to server operators by default. |
-| `dmchat.mute` | Allows using `/mutechat` to mute or unmute the global chat. Granted to server operators by default. |
-| `dmchat.mute.bypass` | Allows a player to keep chatting while the global chat is muted. Not granted by default. |
+| `dmchat.mute` | Allows using `/mute` and `/unmute` to manage player chat mutes. Granted to server operators by default. |
+| `dmchat.mute.bypass` | Allows a player to keep chatting even if they are muted. Granted to server operators by default. |
 
 ## Commands
 
 | Command | Description | Permission |
 |---|---|---|
 | `/dmchat reload` | Reloads the config and reconnects the Discord bot. | `dmchat.admin` |
-| `/mutechat <on\|off\|toggle\|status>` | Mutes or unmutes the global chat. Aliases: `/chatmute`. Without arguments shows the current state. | `dmchat.mute` |
+| `/mute <player> [duration] [reason]` | Mutes a player's chat. Duration examples: `30m`, `2h`, `7d`; omit or use `permanent` for a permanent mute. | `dmchat.mute` |
+| `/unmute <player>` | Removes a player's chat mute. | `dmchat.mute` |
 
 ## Configuration
 
@@ -95,7 +96,7 @@ format:
 
 Minecraft color codes using `&` are supported in in-game formats. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable custom join/leave notifications on the corresponding side. An empty format also skips that notification; in Minecraft, the default join/leave message is left unchanged. If an older config file does not contain the `join-leave` section, the defaults from the plugin code are used. Changes to `format.discord-to-minecraft` apply after `/dmchat reload`, which reconnects the Discord bot.
 
-When the global chat is muted, Minecraft chat from players without `dmchat.mute.bypass` is cancelled and Discord messages are not broadcast in-game. The mute state is stored in `plugins/MCore/mcore.db` (table `dmchat_settings`) through MCore, so it survives restarts and reloads.
+Muted players cannot send Minecraft chat (their messages are cancelled and not forwarded to Discord) unless they have `dmchat.mute.bypass`. Muted players receive a notice with the remaining duration and reason when they try to chat and when they join the server. Mute entries are stored in `plugins/MCore/mcore.db` (table `dmchat_mutes`) through MCore, so they survive restarts and reloads.
 
 ## Compatibility
 
