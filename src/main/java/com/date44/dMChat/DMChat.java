@@ -14,6 +14,8 @@ public final class DMChat extends JavaPlugin {
     private static final String RELOAD_SUBCOMMAND = "reload";
     private static final String TOKEN_PLACEHOLDER = "YOUR_BOT_TOKEN_HERE";
     private static final String CHANNEL_ID_PATTERN = "\\d{17,20}";
+    private static final Component COMMAND_PREFIX =
+            Component.text(">>>>> ", NamedTextColor.GRAY);
 
     private DiscordBridge discordBridge;
 
@@ -41,24 +43,24 @@ public final class DMChat extends JavaPlugin {
         }
 
         if (!sender.hasPermission(ADMIN_PERMISSION)) {
-            sender.sendMessage(Component.text(
+            sender.sendMessage(COMMAND_PREFIX.append(Component.text(
                     "You do not have permission to use this command.",
-                    NamedTextColor.RED));
+                    NamedTextColor.RED)));
             return true;
         }
 
         if (args.length != 1 || !args[0].equalsIgnoreCase(RELOAD_SUBCOMMAND)) {
-            sender.sendMessage(Component.text(
+            sender.sendMessage(COMMAND_PREFIX.append(Component.text(
                     "Usage: /dmchat reload",
-                    NamedTextColor.YELLOW));
+                    NamedTextColor.YELLOW)));
             return true;
         }
 
         reloadConfig();
         restartDiscordBridge();
-        sender.sendMessage(Component.text(
+        sender.sendMessage(COMMAND_PREFIX.append(Component.text(
                 "DMChat configuration reloaded.",
-                NamedTextColor.GREEN));
+                NamedTextColor.GREEN)));
         return true;
     }
 
