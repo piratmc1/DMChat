@@ -51,7 +51,7 @@ To copy a channel ID, enable **Developer Mode** in Discord settings, right-click
 | Command | Description | Permission |
 |---|---|---|
 | `/dmchat reload` | Reloads the config and reconnects the Discord bot. | `dmchat.admin` |
-| `/mute <player> [duration] [reason]` | Mutes a player's chat. Duration examples: `30m`, `2h`, `7d`; omit or use `permanent` for a permanent mute. | `dmchat.mute` |
+| `/mute <player> [duration] [reason]` | Mutes a player's chat. Duration examples: `30s`, `30m`, `2h`, `7d`; omit or use `permanent` (also `perm`) for a permanent mute. | `dmchat.mute` |
 | `/unmute <player>` | Removes a player's chat mute. | `dmchat.mute` |
 
 ## Configuration
