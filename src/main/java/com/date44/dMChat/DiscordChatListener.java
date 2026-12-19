@@ -4,6 +4,7 @@ import net.dv8tion.jda.api.entities.channel.concrete.TextChannel;
 import net.dv8tion.jda.api.events.message.MessageReceivedEvent;
 import net.dv8tion.jda.api.events.session.ReadyEvent;
 import net.dv8tion.jda.api.hooks.ListenerAdapter;
+import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.function.Consumer;
@@ -60,7 +61,7 @@ public final class DiscordChatListener extends ListenerAdapter {
         String formatted = minecraftMessageFormat
                 .replace("{user}", username)
                 .replace("{message}", message);
-        var component = LEGACY_SERIALIZER.deserialize(formatted);
+        Component component = LEGACY_SERIALIZER.deserialize(formatted);
         plugin.getServer().getScheduler().runTask(
                 plugin,
                 () -> plugin.getServer().broadcast(component));

@@ -29,6 +29,9 @@ public final class PlayerMuteManager {
                     + "created_at = excluded.created_at";
     private static final String DELETE_MUTE_SQL =
             "DELETE FROM dmchat_mutes WHERE player_uuid = ?";
+    private static final long SECONDS_PER_MINUTE = 60L;
+    private static final long SECONDS_PER_HOUR = 60L * SECONDS_PER_MINUTE;
+    private static final long SECONDS_PER_DAY = 24L * SECONDS_PER_HOUR;
 
     private final MCore core;
     private final ConcurrentHashMap<UUID, MuteEntry> mutes = new ConcurrentHashMap<>();
@@ -119,12 +122,12 @@ public final class PlayerMuteManager {
             return "permanent";
         }
         long seconds = Math.max(1, millis / 1000);
-        long days = seconds / 86400;
-        seconds %= 86400;
-        long hours = seconds / 3600;
-        seconds %= 3600;
-        long minutes = seconds / 60;
-        seconds %= 60;
+        long days = seconds / SECONDS_PER_DAY;
+        seconds %= SECONDS_PER_DAY;
+        long hours = seconds / SECONDS_PER_HOUR;
+        seconds %= SECONDS_PER_HOUR;
+        long minutes = seconds / SECONDS_PER_MINUTE;
+        seconds %= SECONDS_PER_MINUTE;
 
         StringBuilder builder = new StringBuilder();
         if (days > 0) {
