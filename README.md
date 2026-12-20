@@ -9,6 +9,7 @@
 - **Configurable Formats** — Customize chat and join/leave message formats in `config.yml`.
 - **Config Reload** — Reload settings and reconnect the Discord bot with `/dmchat reload`.
 - **Player Chat Mute** — Temporarily or permanently mute individual players with `/mute` and `/unmute`. Mutes are persisted in the shared MCore database and survive restarts.
+- **Localized Messages** — Command responses, mute notices and default join/leave messages follow each player's language chosen with `/language` and come from the shared MCore language files (`plugins/MCore/lang/<code>.yml`, section `dmchat`).
 - **Shared Libraries via MCore** — JDA and its dependencies, as well as database access, are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
 
 ## Requirements
@@ -70,11 +71,11 @@ join-leave:
   to-minecraft: true
   to-discord: true
   join:
-    minecraft: "&8[&a+&8] &f{player} &7joined the server"
-    discord: "**{player}** joined the server"
+    minecraft: ""
+    discord: ""
   leave:
-    minecraft: "&8[&c-&8] &f{player} &7left the server"
-    discord: "**{player}** left the server"
+    minecraft: ""
+    discord: ""
 
 format:
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
@@ -87,14 +88,14 @@ format:
 - `discord.channel-id` — ID of the text channel used for the bridge.
 - `chat.minecraft-to-discord` — forwards Minecraft chat to Discord.
 - `chat.discord-to-minecraft` — forwards Discord messages to Minecraft.
-- `join-leave.to-minecraft` — replaces the default Minecraft join/leave messages with the configured formats.
+- `join-leave.to-minecraft` — shows join/leave messages in Minecraft.
 - `join-leave.to-discord` — sends join/leave notifications to Discord.
-- `join-leave.join.*` and `join-leave.leave.*` — separate `minecraft` and `discord` formats for join and leave messages. Available placeholder: `{player}`.
+- `join-leave.join.*` and `join-leave.leave.*` — optional custom `minecraft` and `discord` formats for join and leave messages. Available placeholder: `{player}`. Leave a format empty to use the localized message from `plugins/MCore/lang/<code>.yml` (in Minecraft, each viewer sees the message in their own `/language`).
 - `format.minecraft-chat` — in-game chat format. Available placeholders: `{player}`, `{message}`.
 - `format.minecraft-to-discord` — Minecraft-to-Discord chat format. Available placeholders: `{player}`, `{message}`.
 - `format.discord-to-minecraft` — Discord-to-Minecraft format. Available placeholders: `{user}`, `{message}`.
 
-Minecraft color codes using `&` are supported in in-game formats. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable custom join/leave notifications on the corresponding side. An empty format also skips that notification; in Minecraft, the default join/leave message is left unchanged. If an older config file does not contain the `join-leave` section, the defaults from the plugin code are used. Changes to `format.discord-to-minecraft` apply after `/dmchat reload`, which reconnects the Discord bot.
+Minecraft color codes using `&` are supported in in-game formats. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable join/leave notifications on the corresponding side. Empty formats fall back to the localized messages from the shared MCore language files; older configs without the `join-leave` section also use those localized messages. Command responses and mute notices are always localized and do not need config entries. Changes to `format.discord-to-minecraft` apply after `/dmchat reload`, which reconnects the Discord bot.
 
 Muted players cannot send Minecraft chat (their messages are cancelled and not forwarded to Discord) unless they have `dmchat.mute.bypass`. Muted players receive a notice with the remaining duration and reason when they try to chat and when they join the server. Mute entries are stored in `plugins/MCore/mcore.db` (table `dmchat_mutes`) through MCore, so they survive restarts and reloads.
 

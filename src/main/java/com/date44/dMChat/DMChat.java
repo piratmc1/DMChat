@@ -1,9 +1,8 @@
 package com.date44.dMChat;
 
+import com.date44.mCore.Localization;
 import com.date44.mCore.MCore;
-import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
+import com.date44.mCore.PluginMessages;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -27,17 +26,13 @@ public final class DMChat extends JavaPlugin {
     private static final String TOKEN_PLACEHOLDER = "YOUR_BOT_TOKEN_HERE";
     private static final String CHANNEL_ID_PATTERN = "\\d{17,20}";
     private static final Pattern DURATION_PATTERN = Pattern.compile("(?i)^(\\d+)([smhd])$");
-    private static final String DEFAULT_MUTE_REASON = "No reason specified";
     private static final long SECOND_MILLIS = 1000L;
     private static final long MINUTE_MILLIS = 60L * SECOND_MILLIS;
     private static final long HOUR_MILLIS = 60L * MINUTE_MILLIS;
     private static final long DAY_MILLIS = 24L * HOUR_MILLIS;
-    private static final Component COMMAND_PREFIX =
-            Component.text(">>>>> ", NamedTextColor.GRAY);
-    private static final LegacyComponentSerializer LEGACY_SERIALIZER =
-            LegacyComponentSerializer.legacyAmpersand();
 
     private MCore core;
+    private PluginMessages messages;
     private PlayerMuteManager muteManager;
     private DiscordBridge discordBridge;
 
@@ -49,6 +44,7 @@ public final class DMChat extends JavaPlugin {
             return;
         }
         core = mCore;
+        messages = core.localization().forPlugin("dmchat");
         core.permissions().register(this, ADMIN_PERMISSION, MUTE_PERMISSION, MUTE_BYPASS_PERMISSION);
         try {
             muteManager = new PlayerMuteManager(core);
@@ -86,18 +82,18 @@ public final class DMChat extends JavaPlugin {
 
     private boolean handleAdminCommand(CommandSender sender, String[] args) {
         if (!sender.hasPermission(ADMIN_PERMISSION)) {
-            sendPrefixed(sender, "You do not have permission to use this command.", NamedTextColor.RED);
+            messages.send(sender, "no-permission");
             return true;
         }
 
         if (args.length != 1 || !args[0].equalsIgnoreCase(RELOAD_SUBCOMMAND)) {
-            sendPrefixed(sender, "Usage: /dmchat reload", NamedTextColor.YELLOW);
+            messages.send(sender, "usage");
             return true;
         }
 
         reloadConfig();
         restartDiscordBridge();
-        sendPrefixed(sender, "DMChat configuration reloaded.", NamedTextColor.GREEN);
+        messages.send(sender, "reloaded");
         return true;
     }
 
@@ -106,17 +102,17 @@ public final class DMChat extends JavaPlugin {
             return true;
         }
         if (muteManager == null) {
-            sendStorageUnavailable(sender);
+            messages.send(sender, "storage-unavailable");
             return true;
         }
         if (args.length < 1) {
-            sendPrefixed(sender, "Usage: /mute <player> [duration] [reason]", NamedTextColor.YELLOW);
+            messages.send(sender, "mute-usage");
             return true;
         }
 
         TargetPlayer target = resolveTarget(args[0]);
         if (target == null) {
-            sendPrefixed(sender, "Player not found: " + args[0], NamedTextColor.RED);
+            messages.send(sender, "player-not-found", "%player%", args[0]);
             return true;
         }
 
@@ -137,17 +133,24 @@ public final class DMChat extends JavaPlugin {
                     sender.getName());
         } catch (SQLException exception) {
             getLogger().log(Level.SEVERE, "Could not save player mute.", exception);
-            sendPrefixed(sender, "Could not mute the player. Check the server console.", NamedTextColor.RED);
+            messages.send(sender, "mute-save-failed");
             return true;
         }
 
-        String durationDescription = request.durationMillis() > 0
-                ? " for " + PlayerMuteManager.formatDuration(request.durationMillis())
-                : " permanently";
-        sendPrefixed(
-                sender,
-                "Muted " + target.name() + durationDescription + ". Reason: " + request.reason(),
-                NamedTextColor.GREEN);
+        if (request.durationMillis() > 0) {
+            messages.send(
+                    sender,
+                    "muted-temporary",
+                    "%player%", target.name(),
+                    "%duration%", PlayerMuteManager.formatDuration(request.durationMillis()),
+                    "%reason%", request.reason());
+        } else {
+            messages.send(
+                    sender,
+                    "muted-permanent",
+                    "%player%", target.name(),
+                    "%reason%", request.reason());
+        }
         if (target.onlinePlayer() != null) {
             sendMuteNotice(target.onlinePlayer());
         }
@@ -165,16 +168,13 @@ public final class DMChat extends JavaPlugin {
             } else if (DURATION_PATTERN.matcher(durationToken).matches()) {
                 durationMillis = parseDuration(durationToken);
                 if (durationMillis <= 0) {
-                    sendPrefixed(
-                            sender,
-                            "Invalid duration. Use values like 30m, 2h, 7d or permanent.",
-                            NamedTextColor.RED);
+                    messages.send(sender, "invalid-duration");
                     return null;
                 }
                 reasonStartIndex = 2;
             }
         }
-        return new MuteRequest(durationMillis, joinReason(args, reasonStartIndex));
+        return new MuteRequest(durationMillis, joinReason(sender, args, reasonStartIndex));
     }
 
     private boolean handleUnmuteCommand(CommandSender sender, String[] args) {
@@ -182,17 +182,17 @@ public final class DMChat extends JavaPlugin {
             return true;
         }
         if (muteManager == null) {
-            sendStorageUnavailable(sender);
+            messages.send(sender, "storage-unavailable");
             return true;
         }
         if (args.length != 1) {
-            sendPrefixed(sender, "Usage: /unmute <player>", NamedTextColor.YELLOW);
+            messages.send(sender, "unmute-usage");
             return true;
         }
 
         TargetPlayer target = resolveTarget(args[0]);
         if (target == null) {
-            sendPrefixed(sender, "Player not found: " + args[0], NamedTextColor.RED);
+            messages.send(sender, "player-not-found", "%player%", args[0]);
             return true;
         }
 
@@ -201,40 +201,28 @@ public final class DMChat extends JavaPlugin {
             removed = muteManager.unmute(target.playerId());
         } catch (SQLException exception) {
             getLogger().log(Level.SEVERE, "Could not remove player mute.", exception);
-            sendPrefixed(sender, "Could not unmute the player. Check the server console.", NamedTextColor.RED);
+            messages.send(sender, "unmute-save-failed");
             return true;
         }
 
         if (!removed) {
-            sendPrefixed(sender, target.name() + " is not muted.", NamedTextColor.YELLOW);
+            messages.send(sender, "not-muted", "%player%", target.name());
             return true;
         }
 
-        sendPrefixed(sender, "Unmuted " + target.name() + ".", NamedTextColor.GREEN);
+        messages.send(sender, "unmuted", "%player%", target.name());
         if (target.onlinePlayer() != null) {
-            target.onlinePlayer().sendMessage(LEGACY_SERIALIZER.deserialize(
-                    "&aYou are no longer muted."));
+            messages.send(target.onlinePlayer(), "unmuted-notice");
         }
         return true;
     }
 
     private boolean hasMutePermission(CommandSender sender) {
         if (!sender.hasPermission(MUTE_PERMISSION)) {
-            sendPrefixed(sender, "You do not have permission to use this command.", NamedTextColor.RED);
+            messages.send(sender, "no-permission");
             return false;
         }
         return true;
-    }
-
-    private void sendPrefixed(CommandSender sender, String message, NamedTextColor color) {
-        sender.sendMessage(COMMAND_PREFIX.append(Component.text(message, color)));
-    }
-
-    private void sendStorageUnavailable(CommandSender sender) {
-        sendPrefixed(
-                sender,
-                "Player mutes are unavailable because MCore storage is not initialized.",
-                NamedTextColor.RED);
     }
 
     private TargetPlayer resolveTarget(String name) {
@@ -251,12 +239,13 @@ public final class DMChat extends JavaPlugin {
         return new TargetPlayer(offlinePlayer.getUniqueId(), resolvedName, null);
     }
 
-    private String joinReason(String[] args, int startIndex) {
+    private String joinReason(CommandSender sender, String[] args, int startIndex) {
+        String defaultReason = messages.text(sender, "default-mute-reason");
         if (startIndex >= args.length) {
-            return DEFAULT_MUTE_REASON;
+            return defaultReason;
         }
         String reason = String.join(" ", Arrays.copyOfRange(args, startIndex, args.length)).trim();
-        return reason.isEmpty() ? DEFAULT_MUTE_REASON : reason;
+        return reason.isEmpty() ? defaultReason : reason;
     }
 
     private long parseDuration(String token) {
@@ -291,6 +280,14 @@ public final class DMChat extends JavaPlugin {
         return muteManager == null ? null : muteManager.getMute(playerId);
     }
 
+    PluginMessages messages() {
+        return messages;
+    }
+
+    Localization localization() {
+        return core.localization();
+    }
+
     boolean isPlayerMuted(UUID playerId) {
         return muteManager != null && muteManager.isMuted(playerId);
     }
@@ -304,12 +301,16 @@ public final class DMChat extends JavaPlugin {
         if (entry == null) {
             return;
         }
-        String durationText = entry.isPermanent()
-                ? "permanently"
-                : "for " + PlayerMuteManager.formatDuration(
-                        entry.remainingMillis(System.currentTimeMillis()));
-        player.sendMessage(LEGACY_SERIALIZER.deserialize(
-                "&cYou are muted " + durationText + ". Reason: " + entry.reason()));
+        if (entry.isPermanent()) {
+            messages.send(player, "mute-notice-permanent", "%reason%", entry.reason());
+            return;
+        }
+        messages.send(
+                player,
+                "mute-notice-temporary",
+                "%duration%", PlayerMuteManager.formatDuration(
+                        entry.remainingMillis(System.currentTimeMillis())),
+                "%reason%", entry.reason());
     }
 
     void forwardToDiscord(String playerName, String message) {

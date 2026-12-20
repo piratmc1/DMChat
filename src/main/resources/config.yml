@@ -14,17 +14,18 @@ chat:
   discord-to-minecraft: true
 
 join-leave:
-  # Show configured join/leave messages in Minecraft instead of the default ones.
+  # Show join/leave messages in Minecraft. Leave a format empty to use the
+  # localized message from plugins/MCore/lang/<code>.yml for each viewer.
   to-minecraft: true
   # Send join/leave notifications to Discord.
   to-discord: true
   # Available placeholder: {player}. Minecraft colors use & codes.
   join:
-    minecraft: "&8[&a+&8] &f{player} &7joined the server"
-    discord: "**{player}** joined the server"
+    minecraft: ""
+    discord: ""
   leave:
-    minecraft: "&8[&c-&8] &f{player} &7left the server"
-    discord: "**{player}** left the server"
+    minecraft: ""
+    discord: ""
 
 format:
   # In-game chat format. Available placeholders: {player}, {message}

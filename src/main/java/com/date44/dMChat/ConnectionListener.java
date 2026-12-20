@@ -13,15 +13,9 @@ import java.util.function.Consumer;
 public final class ConnectionListener implements Listener {
     private static final LegacyComponentSerializer LEGACY_SERIALIZER =
             LegacyComponentSerializer.legacyAmpersand();
-
-    private static final String DEFAULT_JOIN_MINECRAFT =
-            "&8[&a+&8] &f{player} &7joined the server";
-    private static final String DEFAULT_JOIN_DISCORD =
-            "**{player}** joined the server";
-    private static final String DEFAULT_LEAVE_MINECRAFT =
-            "&8[&c-&8] &f{player} &7left the server";
-    private static final String DEFAULT_LEAVE_DISCORD =
-            "**{player}** left the server";
+    private static final String MINECRAFT_SUFFIX = "-minecraft";
+    private static final String DISCORD_SUFFIX = "-discord";
+    private static final String CONFIG_PATH = "join-leave.";
 
     private final DMChat plugin;
 
@@ -34,50 +28,65 @@ public final class ConnectionListener implements Listener {
         if (!plugin.canBypassMute(event.getPlayer())) {
             plugin.sendMuteNotice(event.getPlayer());
         }
-        handleConnectionMessage(
-                event.getPlayer(),
-                "join",
-                DEFAULT_JOIN_MINECRAFT,
-                DEFAULT_JOIN_DISCORD,
-                event::joinMessage);
+        handleConnectionMessage(event.getPlayer(), "join", event::joinMessage);
     }
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
-        handleConnectionMessage(
-                event.getPlayer(),
-                "leave",
-                DEFAULT_LEAVE_MINECRAFT,
-                DEFAULT_LEAVE_DISCORD,
-                event::quitMessage);
+        handleConnectionMessage(event.getPlayer(), "leave", event::quitMessage);
     }
 
     private void handleConnectionMessage(
             Player player,
             String eventName,
-            String defaultMinecraftFormat,
-            String defaultDiscordFormat,
             Consumer<Component> minecraftMessageSetter) {
-        String playerName = player.getName();
-
         if (plugin.getConfig().getBoolean("join-leave.to-minecraft", true)) {
-            String format = plugin.getConfig().getString(
-                    "join-leave." + eventName + ".minecraft",
-                    defaultMinecraftFormat);
-            if (format != null && !format.isBlank()) {
-                Component message = LEGACY_SERIALIZER.deserialize(
-                        format.replace("{player}", playerName));
-                minecraftMessageSetter.accept(message);
-            }
+            handleMinecraftMessage(player, eventName, minecraftMessageSetter);
         }
-
         if (plugin.getConfig().getBoolean("join-leave.to-discord", true)) {
-            String format = plugin.getConfig().getString(
-                    "join-leave." + eventName + ".discord",
-                    defaultDiscordFormat);
-            if (format != null && !format.isBlank()) {
-                plugin.forwardEventToDiscord(format.replace("{player}", playerName));
-            }
+            handleDiscordMessage(player, eventName);
+        }
+    }
+
+    private void handleMinecraftMessage(
+            Player player,
+            String eventName,
+            Consumer<Component> minecraftMessageSetter) {
+        String configured = plugin.getConfig().getString(
+                CONFIG_PATH + eventName + ".minecraft", "");
+        if (configured != null && !configured.isBlank()) {
+            minecraftMessageSetter.accept(LEGACY_SERIALIZER.deserialize(
+                    configured.replace("{player}", player.getName())));
+            return;
+        }
+        minecraftMessageSetter.accept(null);
+        broadcastLocalizedMessage(eventName + MINECRAFT_SUFFIX, player);
+    }
+
+    private void handleDiscordMessage(Player player, String eventName) {
+        String configured = plugin.getConfig().getString(
+                CONFIG_PATH + eventName + ".discord", "");
+        String message;
+        if (configured == null || configured.isBlank()) {
+            message = plugin.localization().text(
+                    plugin.localization().defaultLanguage(),
+                    "dmchat",
+                    eventName + DISCORD_SUFFIX,
+                    "%player%", player.getName());
+        } else {
+            message = configured.replace("{player}", player.getName());
+        }
+        if (!message.isBlank()) {
+            plugin.forwardEventToDiscord(message);
+        }
+    }
+
+    private void broadcastLocalizedMessage(String key, Player subject) {
+        for (Player receiver : plugin.getServer().getOnlinePlayers()) {
+            receiver.sendMessage(plugin.messages().get(
+                    receiver,
+                    key,
+                    "%player%", subject.getName()));
         }
     }
 }
