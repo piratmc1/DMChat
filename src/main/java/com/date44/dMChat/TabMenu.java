@@ -31,12 +31,14 @@ final class TabMenu implements Listener {
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{([a-z_]+)}");
 
     private static final String DEFAULT_PLAYER_FORMAT =
-            "&f{player} &8[&b{class}&8] &7HP:&f{health} &7DEF:&f{defense} &7DMG:&f{damage}";
+            "{stats} &f{player} &e{class_symbol} &r{class}";
     private static final List<String> DEFAULT_HEADER = List.of(
-            "&6&lPiratMC",
-            "&7Online: &f{online}&7/&f{max}");
+            "&7You are playing on &b&lPIRATMC",
+            "&a&lPlayers &f({online}) &8» &b&lInfo");
     private static final List<String> DEFAULT_FOOTER = List.of(
-            "&7Class: &f{class}",
+            "&8&m                                        ",
+            "&6&lProfile: &r&f{player}",
+            "&7Class: &r{class} &8(&f{class_id}&8) &8| &7Combat: &f{combat} &e{class_symbol}",
             "&7HP: &f{health} &8| &7DEF: &f{defense} &8| &7DMG: &f{damage} &8| &7SPD: &f{speed} &8| &7RNG: &f{range}");
 
     private final DMChat plugin;
@@ -189,7 +191,25 @@ final class TabMenu implements Listener {
         values.put("{range}", formatNumber(profile.range()));
         values.put("{combat}", combatText(player, profile));
         values.put("{ranged}", Boolean.toString(profile.ranged()));
+        values.put("{stats}", statsText(profile));
+        values.put("{class_symbol}", classSymbol(profile));
         return values;
+    }
+
+    private static String statsText(SmClassProfile profile) {
+        return "&8[&c❤" + formatNumber(profile.health())
+                + "&9❈" + formatNumber(profile.defense())
+                + "&6⚔" + formatNumber(profile.damage())
+                + "&a➤" + formatNumber(profile.speed())
+                + "&d◎" + formatNumber(profile.range())
+                + "&8]";
+    }
+
+    private static String classSymbol(SmClassProfile profile) {
+        if (!profile.hasClass()) {
+            return "&7•";
+        }
+        return profile.ranged() ? "&b✦" : "&c⚔";
     }
 
     private String classText(Player player, SmClassProfile profile) {

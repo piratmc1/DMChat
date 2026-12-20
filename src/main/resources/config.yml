@@ -33,18 +33,23 @@ tab-menu:
   # Refresh interval in ticks (20 ticks = 1 second). Must be at least 1.
   update-interval: 20
   # Lines shown above the player list. Supports & color codes.
-  # Placeholders: {player}, {online}, {max}, {class}, {class_id},
-  # {health}, {defense}, {damage}, {speed}, {range}, {combat}, {ranged}.
+  # Placeholders: {player}, {online}, {max}, {class}, {class_id}, {stats},
+  # {class_symbol}, {health}, {defense}, {damage}, {speed}, {range},
+  # {combat}, {ranged}.
   header:
-    - "&6&lPiratMC"
-    - "&7Online: &f{online}&7/&f{max}"
+    - "&7You are playing on &b&lPIRATMC"
+    - "&a&lPlayers &f({online}) &8» &b&lInfo"
   # Lines shown below the player list. Same placeholders as the header.
   footer:
-    - "&7Class: &f{class}"
+    - "&8&m                                        "
+    - "&6&lProfile: &r&f{player}"
+    - "&7Class: &r{class} &8(&f{class_id}&8) &8| &7Combat: &f{combat} &e{class_symbol}"
     - "&7HP: &f{health} &8| &7DEF: &f{defense} &8| &7DMG: &f{damage} &8| &7SPD: &f{speed} &8| &7RNG: &f{range}"
   # Format of each player cell in the player list. Same placeholders as the
-  # header, applied to that player. Leave empty to keep vanilla player names.
-  player-format: "&f{player} &8[&b{class}&8] &7HP:&f{health} &7DEF:&f{defense} &7DMG:&f{damage}"
+  # header, applied to that player. {stats} renders the Hypixel-style colored
+  # bracket [❤health❈defense⚔damage➤speed◎range]; {class_symbol} renders a
+  # ranged/melee class icon. Leave empty to keep vanilla player names.
+  player-format: "{stats} &f{player} &e{class_symbol} &r{class}"
 
 format:
   # In-game chat format. Available placeholders: {player}, {message}

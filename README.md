@@ -83,12 +83,14 @@ tab-menu:
   enabled: true
   update-interval: 20
   header:
-    - "&6&lPiratMC"
-    - "&7Online: &f{online}&7/&f{max}"
+    - "&7You are playing on &b&lPIRATMC"
+    - "&a&lPlayers &f({online}) &8» &b&lInfo"
   footer:
-    - "&7Class: &f{class}"
+    - "&8&m                                        "
+    - "&6&lProfile: &r&f{player}"
+    - "&7Class: &r{class} &8(&f{class_id}&8) &8| &7Combat: &f{combat} &e{class_symbol}"
     - "&7HP: &f{health} &8| &7DEF: &f{defense} &8| &7DMG: &f{damage} &8| &7SPD: &f{speed} &8| &7RNG: &f{range}"
-  player-format: "&f{player} &8[&b{class}&8] &7HP:&f{health} &7DEF:&f{defense} &7DMG:&f{damage}"
+  player-format: "{stats} &f{player} &e{class_symbol} &r{class}"
 
 format:
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
@@ -108,7 +110,7 @@ format:
 - `tab-menu.update-interval` — refresh interval in ticks (20 ticks = 1 second, minimum `1`).
 - `tab-menu.header` and `tab-menu.footer` — lines above and below the player list. Each can be a YAML list or a single string with `&` color codes.
 - `tab-menu.player-format` — format of each player cell in the player list. Leave empty to keep vanilla player names.
-- Tab menu placeholders: `{player}`, `{online}`, `{max}`, `{class}`, `{class_id}`, `{health}`, `{defense}`, `{damage}`, `{speed}`, `{range}`, `{combat}`, `{ranged}`. Header and footer placeholders are resolved for each viewer; `player-format` placeholders are resolved for that player. Class placeholders come from SMClass; without SMClass or a selected class, `{class}` shows the localized `No class` text, numbers show `0` and `{combat}` is empty.
+- Tab menu placeholders: `{player}`, `{online}`, `{max}`, `{class}`, `{class_id}`, `{stats}`, `{class_symbol}`, `{health}`, `{defense}`, `{damage}`, `{speed}`, `{range}`, `{combat}`, `{ranged}`. Header and footer placeholders are resolved for each viewer; `player-format` placeholders are resolved for that player. `{stats}` renders the compact Hypixel-style colored bracket `[❤health❈defense⚔damage➤speed◎range]`; `{class_symbol}` renders `✦` for ranged classes, `⚔` for melee classes and `•` without a class. Class placeholders come from SMClass; without SMClass or a selected class, `{class}` shows the localized `No class` text, numbers show `0` and `{combat}` is empty.
 - `format.minecraft-chat` — in-game chat format. Available placeholders: `{player}`, `{message}`.
 - `format.minecraft-to-discord` — Minecraft-to-Discord chat format. Available placeholders: `{player}`, `{message}`.
 - `format.discord-to-minecraft` — Discord-to-Minecraft format. Available placeholders: `{user}`, `{message}`.
