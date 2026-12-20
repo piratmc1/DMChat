@@ -27,6 +27,25 @@ join-leave:
     minecraft: ""
     discord: ""
 
+tab-menu:
+  # Enable the configurable player list (tab menu).
+  enabled: true
+  # Refresh interval in ticks (20 ticks = 1 second). Must be at least 1.
+  update-interval: 20
+  # Lines shown above the player list. Supports & color codes.
+  # Placeholders: {player}, {online}, {max}, {class}, {class_id},
+  # {health}, {defense}, {damage}, {speed}, {range}, {combat}, {ranged}.
+  header:
+    - "&6&lPiratMC"
+    - "&7Online: &f{online}&7/&f{max}"
+  # Lines shown below the player list. Same placeholders as the header.
+  footer:
+    - "&7Class: &f{class}"
+    - "&7HP: &f{health} &8| &7DEF: &f{defense} &8| &7DMG: &f{damage} &8| &7SPD: &f{speed} &8| &7RNG: &f{range}"
+  # Format of each player cell in the player list. Same placeholders as the
+  # header, applied to that player. Leave empty to keep vanilla player names.
+  player-format: "&f{player} &8[&b{class}&8] &7HP:&f{health} &7DEF:&f{defense} &7DMG:&f{damage}"
+
 format:
   # In-game chat format. Available placeholders: {player}, {message}
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"

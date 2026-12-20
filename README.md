@@ -7,7 +7,8 @@
 - **Two-Way Chat Bridging** — Forwards Minecraft chat to Discord and Discord messages to Minecraft.
 - **Join and Leave Notifications** — Configurable notifications in Minecraft and Discord.
 - **Configurable Formats** — Customize chat and join/leave message formats in `config.yml`.
-- **Config Reload** — Reload settings and reconnect the Discord bot with `/dmchat reload`.
+- **Configurable Tab Menu** — Customize the player list header, footer and player cells in `config.yml`. Player cells can show class statistics from SMClass when it is installed.
+- **Config Reload** — Reload settings, the tab menu and reconnect the Discord bot with `/dmchat reload`.
 - **Player Chat Mute** — Temporarily or permanently mute individual players with `/mute` and `/unmute`. Mutes are persisted in the shared MCore database and survive restarts.
 - **Localized Messages** — Command responses, mute notices and default join/leave messages follow each player's language chosen with `/language` and come from the shared MCore language files (`plugins/MCore/lang/<code>.yml`, section `dmchat`).
 - **Shared Libraries via MCore** — JDA and its dependencies, as well as database access, are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
@@ -17,6 +18,7 @@
 - Paper server compatible with plugin API `26.3`.
 - Java 25.
 - MCore installed and enabled before DMChat. Use an MCore build that includes JDA.
+- SMClass is optional; when installed and enabled, its class statistics are available in the tab menu.
 - A Discord bot with access to your server and the selected text channel.
 
 ## Installation and setup
@@ -77,6 +79,17 @@ join-leave:
     minecraft: ""
     discord: ""
 
+tab-menu:
+  enabled: true
+  update-interval: 20
+  header:
+    - "&6&lPiratMC"
+    - "&7Online: &f{online}&7/&f{max}"
+  footer:
+    - "&7Class: &f{class}"
+    - "&7HP: &f{health} &8| &7DEF: &f{defense} &8| &7DMG: &f{damage} &8| &7SPD: &f{speed} &8| &7RNG: &f{range}"
+  player-format: "&f{player} &8[&b{class}&8] &7HP:&f{health} &7DEF:&f{defense} &7DMG:&f{damage}"
+
 format:
   minecraft-chat: "&8[&f{player}&8] &7» &f{message}"
   minecraft-to-discord: "**{player}** &7» {message}"
@@ -91,11 +104,16 @@ format:
 - `join-leave.to-minecraft` — shows join/leave messages in Minecraft.
 - `join-leave.to-discord` — sends join/leave notifications to Discord.
 - `join-leave.join.*` and `join-leave.leave.*` — optional custom `minecraft` and `discord` formats for join and leave messages. Available placeholder: `{player}`. Leave a format empty to use the localized message from `plugins/MCore/lang/<code>.yml` (in Minecraft, each viewer sees the message in their own `/language`).
+- `tab-menu.enabled` — enables or disables the player list tab menu.
+- `tab-menu.update-interval` — refresh interval in ticks (20 ticks = 1 second, minimum `1`).
+- `tab-menu.header` and `tab-menu.footer` — lines above and below the player list. Each can be a YAML list or a single string with `&` color codes.
+- `tab-menu.player-format` — format of each player cell in the player list. Leave empty to keep vanilla player names.
+- Tab menu placeholders: `{player}`, `{online}`, `{max}`, `{class}`, `{class_id}`, `{health}`, `{defense}`, `{damage}`, `{speed}`, `{range}`, `{combat}`, `{ranged}`. Header and footer placeholders are resolved for each viewer; `player-format` placeholders are resolved for that player. Class placeholders come from SMClass; without SMClass or a selected class, `{class}` shows the localized `No class` text, numbers show `0` and `{combat}` is empty.
 - `format.minecraft-chat` — in-game chat format. Available placeholders: `{player}`, `{message}`.
 - `format.minecraft-to-discord` — Minecraft-to-Discord chat format. Available placeholders: `{player}`, `{message}`.
 - `format.discord-to-minecraft` — Discord-to-Minecraft format. Available placeholders: `{user}`, `{message}`.
 
-Minecraft color codes using `&` are supported in in-game formats. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable join/leave notifications on the corresponding side. Empty formats fall back to the localized messages from the shared MCore language files; older configs without the `join-leave` section also use those localized messages. Command responses and mute notices are always localized and do not need config entries. Changes to `format.discord-to-minecraft` apply after `/dmchat reload`, which reconnects the Discord bot.
+Minecraft color codes using `&` are supported in in-game formats and the tab menu. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable join/leave notifications on the corresponding side. Empty formats fall back to the localized messages from the shared MCore language files; older configs without the `join-leave` section also use those localized messages. Command responses and mute notices are always localized and do not need config entries. Changes to `format.discord-to-minecraft` and `tab-menu` apply after `/dmchat reload`, which reconnects the Discord bot and restarts the tab menu task.
 
 Muted players cannot send Minecraft chat (their messages are cancelled and not forwarded to Discord) unless they have `dmchat.mute.bypass`. Muted players receive a notice with the remaining duration and reason when they try to chat and when they join the server. Mute entries are stored in `plugins/MCore/mcore.db` (table `dmchat_mutes`) through MCore, so they survive restarts and reloads.
 
@@ -112,20 +130,24 @@ DMChat was created for the PiratMC server to connect its Minecraft chat with Dis
 
 ## Build
 
-Java 25 and Gradle are required. MCore is a separate repository; clone both projects side by side and build MCore first, then DMChat:
+Java 25 and Gradle are required. MCore and SMClass are separate repositories; clone all projects side by side and build MCore first, then SMClass, then DMChat:
 
 ```bash
 git clone https://github.com/piratmc1/MCore.git
+git clone <SMClass-repository-URL>
 git clone <DMChat-repository-URL>
 
 cd MCore
+gradle build
+
+cd ../SMClass
 gradle build
 
 cd ../DMChat
 gradle build
 ```
 
-The DMChat JAR is created in `build/libs/`. Install both the MCore JAR built with JDA and the DMChat JAR on your server.
+The DMChat JAR is created in `build/libs/`. Install the MCore JAR built with JDA and the DMChat JAR on your server. The SMClass JAR is optional at runtime; install it as well to show class statistics in the tab menu. DMChat compiles against the SMClass JAR as `compileOnly`, so SMClass must be built before DMChat.
 
 ## License
 

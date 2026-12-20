@@ -35,6 +35,7 @@ public final class DMChat extends JavaPlugin {
     private PluginMessages messages;
     private PlayerMuteManager muteManager;
     private DiscordBridge discordBridge;
+    private TabMenu tabMenu;
 
     @Override
     public void onEnable() {
@@ -55,6 +56,9 @@ public final class DMChat extends JavaPlugin {
         }
 
         saveDefaultConfig();
+        tabMenu = new TabMenu(this, createClassProfiles());
+        getServer().getPluginManager().registerEvents(tabMenu, this);
+        tabMenu.reload();
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         startDiscordBridge();
@@ -62,8 +66,19 @@ public final class DMChat extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (tabMenu != null) {
+            tabMenu.stop();
+            tabMenu = null;
+        }
         stopDiscordBridge();
         core = null;
+    }
+
+    private ClassProfileProvider createClassProfiles() {
+        if (getServer().getPluginManager().isPluginEnabled("SMClass")) {
+            return SmClassProfileProvider.create();
+        }
+        return player -> SmClassProfile.EMPTY;
     }
 
     @Override
@@ -93,6 +108,9 @@ public final class DMChat extends JavaPlugin {
 
         reloadConfig();
         restartDiscordBridge();
+        if (tabMenu != null) {
+            tabMenu.reload();
+        }
         messages.send(sender, "reloaded");
         return true;
     }

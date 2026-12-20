@@ -6,6 +6,8 @@ api-version: '26.3'
 load: POSTWORLD
 depend:
   - MCore
+softdepend:
+  - SMClass
 
 commands:
   dmchat:
