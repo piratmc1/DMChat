@@ -1,7 +1,5 @@
 package com.date44.dMChat;
 
-import com.destroystokyo.paper.profile.PlayerProfile;
-import com.destroystokyo.paper.profile.ProfileProperty;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.protocol.player.GameMode;
 import com.github.retrooper.packetevents.protocol.player.TextureProperty;
@@ -14,6 +12,7 @@ import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -24,12 +23,19 @@ import java.util.UUID;
 
 /**
  * Sends per-viewer virtual player-list entries through PacketEvents. Real
- * player entries are hidden for each viewer and replaced with formatted cells
- * arranged in columns like a custom tab list.
+ * player entries stay in the client's player info map (so skins and chat keep
+ * working) but are marked as unlisted, and transparent virtual entries render
+ * the configured cells in columns.
  */
 final class VirtualTabList {
     private static final long FAKE_UUID_NAMESPACE = 0x444D434841540000L;
     private static final int FAKE_PING = 0;
+    // Signed texture property for a fully transparent skin. Virtual entries use
+    // it so the client does not draw default player heads in the tab list.
+    private static final String EMPTY_SKIN_VALUE =
+            "ewogICJ0aW1lc3RhbXAiIDogMTYyMzE2OTU1ODA0NiwKICAicHJvZmlsZUlkIiA6ICIwYTUzMDU0MTM4YWI0YjIyOTVhMGNlZmJiMGU4MmFkYiIsCiAgInByb2ZpbGVOYW1lIiA6ICJQX0hpc2lybyIsCiAgInNpZ25hdHVyZVJlcXVpcmVkIiA6IHRydWUsCiAgInRleHR1cmVzIiA6IHsKICAgICJTS0lOIiA6IHsKICAgICAgInVybCIgOiAiaHR0cDovL3RleHR1cmVzLm1pbmVjcmFmdC5uZXQvdGV4dHVyZS9hNjdjODk0NTZlYTJmY2Q1OGNkZjU1N2MwMTM1NzYzMmQ0ZjBkMjhjNTFkZDBkOGY3OWE0YzczOTM1MmY3MWE3IiwKICAgICAgIm1ldGFkYXRhIiA6IHsKICAgICAgICAibW9kZWwiIDogInNsaW0iCiAgICAgIH0KICAgIH0KICB9Cn0=";
+    private static final String EMPTY_SKIN_SIGNATURE =
+            "Om8MdEqpHhY+xV5ZM6GWzRePT/QKmMhKAf7E5HonxhwDSZT1OpbHcef2t/LpkfqSO1pIQo03K2UOtod+HP2i1Iof6i6BK5YsAyJDyZ/SiXjfkehaaS+T+pr4pWBxgVLq4CGEIKM4C6Mo57aLAx786hdSfxFHn+fKRrAKqSBGml58P3eJ0UKXOifwnO6qtZdVmRALkNXIRwm6mHMh10ANf/yoPZDkXSPa3sKcrDUIpX4oPKh86fUhcFUmLQvYQJfZ1r8GPkJY7153kiJWuLQEyyInlmdmFkiuA/Kf2FENmd6L/jWT+AubUuli3qh3iWffuoNbN8mNJtyL7BK/F60ZpDTShU0GV8D3pyR8UPCOGPY3sE83rZITXUvFsIU0VPEx0V+zPOwfXzsdHlMdgXTkc4EotiSEh30DJKhmIp7mw2O2++4wYP4ePXE4Nni71yLHVK8fx13R/obmwwVP1c/KQ1SPDa2/j9cXfdFgepQumPpj9ZyBNEegs6hx3eQ0AePsLwTC78SdBApHlqR0AwvBjGi6NT0XSiakkfQDLYJFPGOtaz8CFLJc+7AmQLrgWPc0gjBysXJlbpNhnBVT4j2ZDgFpcwOqiNhnmcW1DvN/JhwYHD27JUcFz49vyomBr9iJC3LaCLf96WX+5bQFbyjW1hiNBbR/N2Gp4voP9w+WPUc=";
     private static final EnumSet<WrapperPlayServerPlayerInfoUpdate.Action> ADD_ACTIONS =
             EnumSet.of(
                     WrapperPlayServerPlayerInfoUpdate.Action.ADD_PLAYER,
@@ -67,7 +73,7 @@ final class VirtualTabList {
         }
         state.hiddenReal.retainAll(onlineIds);
         if (!toHide.isEmpty()) {
-            sendPacket(viewer, new WrapperPlayServerPlayerInfoRemove(toHide));
+            sendRealListed(viewer, toHide, false);
             state.hiddenReal.addAll(toHide);
         }
 
@@ -89,6 +95,9 @@ final class VirtualTabList {
 
     void forget(UUID viewerId) {
         viewerStates.remove(viewerId);
+        for (ViewerState state : viewerStates.values()) {
+            state.hiddenReal.remove(viewerId);
+        }
     }
 
     void restoreAll() {
@@ -107,7 +116,7 @@ final class VirtualTabList {
             sendFakeRemove(viewer, state.fakeCount);
         }
         if (!state.hiddenReal.isEmpty()) {
-            sendRealEntries(viewer, state.hiddenReal);
+            sendRealListed(viewer, state.hiddenReal, true);
         }
     }
 
@@ -128,6 +137,10 @@ final class VirtualTabList {
                 displayName = Component.empty();
             }
             UserProfile profile = new UserProfile(fakeId(index), fakeName(index));
+            profile.getTextureProperties().add(new TextureProperty(
+                    "textures",
+                    EMPTY_SKIN_VALUE,
+                    EMPTY_SKIN_SIGNATURE));
             // The client sorts player-list entries by list order descending.
             int listOrder = total - index;
             entries.add(new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(
@@ -146,50 +159,19 @@ final class VirtualTabList {
         sendPacket(viewer, new WrapperPlayServerPlayerInfoUpdate(actions, entries));
     }
 
-    private void sendRealEntries(Player viewer, Set<UUID> playerIds) {
-        List<WrapperPlayServerPlayerInfoUpdate.PlayerInfo> entries = new ArrayList<>();
-        for (Player online : Bukkit.getOnlinePlayers()) {
-            if (!playerIds.contains(online.getUniqueId())) {
-                continue;
-            }
-            UserProfile profile = realProfile(online);
-            int ping = PacketEvents.getAPI().getPlayerManager().getPing(online);
-            GameMode gameMode = toPacketGameMode(online.getGameMode());
-            entries.add(new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(
-                    profile,
-                    true,
-                    ping,
-                    gameMode,
-                    null,
-                    null,
-                    online.getPlayerListOrder(),
-                    true));
+    private void sendRealListed(Player viewer, Collection<UUID> playerIds, boolean listed) {
+        if (playerIds.isEmpty()) {
+            return;
         }
-        if (!entries.isEmpty()) {
-            sendPacket(viewer, new WrapperPlayServerPlayerInfoUpdate(
-                    EnumSet.copyOf(ADD_ACTIONS), entries));
+        List<WrapperPlayServerPlayerInfoUpdate.PlayerInfo> entries = new ArrayList<>(playerIds.size());
+        for (UUID playerId : playerIds) {
+            WrapperPlayServerPlayerInfoUpdate.PlayerInfo entry =
+                    new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(playerId);
+            entry.setListed(listed);
+            entries.add(entry);
         }
-    }
-
-    private static UserProfile realProfile(Player player) {
-        PlayerProfile paperProfile = player.getPlayerProfile();
-        List<TextureProperty> textures = new ArrayList<>();
-        for (ProfileProperty property : paperProfile.getProperties()) {
-            textures.add(new TextureProperty(
-                    property.getName(),
-                    property.getValue(),
-                    property.getSignature()));
-        }
-        return new UserProfile(player.getUniqueId(), player.getName(), textures);
-    }
-
-    private static GameMode toPacketGameMode(org.bukkit.GameMode gameMode) {
-        return switch (gameMode) {
-            case CREATIVE -> GameMode.CREATIVE;
-            case ADVENTURE -> GameMode.ADVENTURE;
-            case SPECTATOR -> GameMode.SPECTATOR;
-            default -> GameMode.SURVIVAL;
-        };
+        sendPacket(viewer, new WrapperPlayServerPlayerInfoUpdate(
+                EnumSet.of(WrapperPlayServerPlayerInfoUpdate.Action.UPDATE_LISTED), entries));
     }
 
     private static void sendPacket(Player viewer, PacketWrapper<?> packet) {
