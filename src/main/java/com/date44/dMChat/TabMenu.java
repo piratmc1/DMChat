@@ -155,30 +155,33 @@ final class TabMenu implements Listener {
         }
     }
 
-    private List<Component> buildVirtualCells(Player viewer, List<Player> onlinePlayers) {
+    private List<VirtualTabList.Cell> buildVirtualCells(Player viewer, List<Player> onlinePlayers) {
         int columnCount = settings.columns().size();
         int rows = effectiveRows(columnCount, settings.rows());
         SmClassProfile viewerProfile = classProfiles.profileFor(viewer);
         List<Player> sortedPlayers = onlinePlayers.stream()
                 .sorted(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
-        List<Component> cells = new ArrayList<>(columnCount * rows);
+        List<VirtualTabList.Cell> cells = new ArrayList<>(columnCount * rows);
         for (List<String> column : settings.columns()) {
-            List<Component> columnCells = new ArrayList<>(rows);
+            List<VirtualTabList.Cell> columnCells = new ArrayList<>(rows);
             for (String line : column) {
                 if (isPlayersPlaceholder(line)) {
                     for (Player target : sortedPlayers) {
-                        columnCells.add(renderPlayerCell(target));
+                        columnCells.add(VirtualTabList.Cell.player(
+                                renderPlayerCell(target), target.getUniqueId()));
                     }
+                } else if (line == null || line.isBlank()) {
+                    columnCells.add(VirtualTabList.Cell.blank());
                 } else {
-                    columnCells.add(render(line, viewer, viewerProfile));
+                    columnCells.add(VirtualTabList.Cell.text(render(line, viewer, viewerProfile)));
                 }
             }
             if (columnCells.size() > rows) {
                 columnCells = new ArrayList<>(columnCells.subList(0, rows));
             }
             while (columnCells.size() < rows) {
-                columnCells.add(Component.empty());
+                columnCells.add(VirtualTabList.Cell.blank());
             }
             cells.addAll(columnCells);
         }
