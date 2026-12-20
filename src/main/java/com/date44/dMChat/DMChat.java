@@ -3,8 +3,6 @@ package com.date44.dMChat;
 import com.date44.mCore.Localization;
 import com.date44.mCore.MCore;
 import com.date44.mCore.PluginMessages;
-import com.github.retrooper.packetevents.PacketEvents;
-import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -24,6 +22,7 @@ public final class DMChat extends JavaPlugin {
     private static final String ADMIN_PERMISSION = "dmchat.admin";
     private static final String MUTE_PERMISSION = "dmchat.mute";
     private static final String MUTE_BYPASS_PERMISSION = "dmchat.mute.bypass";
+    private static final String MENU_PERMISSION = "dmchat.menu";
     private static final String RELOAD_SUBCOMMAND = "reload";
     private static final String TOKEN_PLACEHOLDER = "YOUR_BOT_TOKEN_HERE";
     private static final String CHANNEL_ID_PATTERN = "\\d{17,20}";
@@ -38,27 +37,7 @@ public final class DMChat extends JavaPlugin {
     private PlayerMuteManager muteManager;
     private DiscordBridge discordBridge;
     private TabMenu tabMenu;
-    private boolean packetEventsLoaded;
-    private boolean packetEventsInitialized;
-
-    @Override
-    public void onLoad() {
-        try {
-            SpigotPacketEventsBuilder.clearBuildCache();
-            PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this));
-            PacketEvents.getAPI().getSettings()
-                    .reEncodeByDefault(false)
-                    .checkForUpdates(false);
-            PacketEvents.getAPI().load();
-            packetEventsLoaded = true;
-        } catch (Throwable throwable) {
-            packetEventsLoaded = false;
-            getLogger().log(
-                    Level.SEVERE,
-                    "Could not load PacketEvents; the virtual tab menu is disabled.",
-                    throwable);
-        }
-    }
+    private PlayerMenu playerMenu;
 
     @Override
     public void onEnable() {
@@ -69,7 +48,12 @@ public final class DMChat extends JavaPlugin {
         }
         core = mCore;
         messages = core.localization().forPlugin("dmchat");
-        core.permissions().register(this, ADMIN_PERMISSION, MUTE_PERMISSION, MUTE_BYPASS_PERMISSION);
+        core.permissions().register(
+                this,
+                ADMIN_PERMISSION,
+                MUTE_PERMISSION,
+                MUTE_BYPASS_PERMISSION,
+                MENU_PERMISSION);
         try {
             muteManager = new PlayerMuteManager(core);
         } catch (SQLException exception) {
@@ -78,12 +62,12 @@ public final class DMChat extends JavaPlugin {
             return;
         }
 
-        startPacketEvents();
         saveDefaultConfig();
-        VirtualTabList virtualTabList = packetEventsInitialized ? new VirtualTabList() : null;
-        tabMenu = new TabMenu(this, createClassProfiles(), virtualTabList);
+        tabMenu = new TabMenu(this);
         getServer().getPluginManager().registerEvents(tabMenu, this);
         tabMenu.reload();
+        playerMenu = new PlayerMenu(this, createClassProfiles());
+        getServer().getPluginManager().registerEvents(playerMenu, this);
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         startDiscordBridge();
@@ -91,47 +75,16 @@ public final class DMChat extends JavaPlugin {
 
     @Override
     public void onDisable() {
+        if (playerMenu != null) {
+            playerMenu.closeAll();
+            playerMenu = null;
+        }
         if (tabMenu != null) {
             tabMenu.stop();
             tabMenu = null;
         }
-        stopPacketEvents();
         stopDiscordBridge();
         core = null;
-    }
-
-    private void startPacketEvents() {
-        if (!packetEventsLoaded) {
-            return;
-        }
-        try {
-            PacketEvents.getAPI().init();
-            packetEventsInitialized = true;
-        } catch (Throwable throwable) {
-            packetEventsInitialized = false;
-            getLogger().log(
-                    Level.SEVERE,
-                    "Could not start PacketEvents; the virtual tab menu is disabled.",
-                    throwable);
-        }
-    }
-
-    private void stopPacketEvents() {
-        if (!packetEventsLoaded) {
-            return;
-        }
-        packetEventsLoaded = false;
-        packetEventsInitialized = false;
-        try {
-            PacketEvents.getAPI().terminate();
-        } catch (Throwable throwable) {
-            getLogger().log(Level.WARNING, "Could not stop PacketEvents cleanly.", throwable);
-        }
-        try {
-            SpigotPacketEventsBuilder.clearBuildCache();
-        } catch (Throwable ignored) {
-            // Nothing else to clean up when the API is already terminated.
-        }
     }
 
     private ClassProfileProvider createClassProfiles() {
@@ -151,6 +104,7 @@ public final class DMChat extends JavaPlugin {
             case "dmchat" -> handleAdminCommand(sender, args);
             case "mute" -> handleMuteCommand(sender, args);
             case "unmute" -> handleUnmuteCommand(sender, args);
+            case "menu" -> handleMenuCommand(sender, args, label);
             default -> false;
         };
     }
@@ -171,8 +125,57 @@ public final class DMChat extends JavaPlugin {
         if (tabMenu != null) {
             tabMenu.reload();
         }
+        if (playerMenu != null) {
+            playerMenu.closeAll();
+        }
         messages.send(sender, "reloaded");
         return true;
+    }
+
+    private boolean handleMenuCommand(CommandSender sender, String[] args, String label) {
+        if (!(sender instanceof Player player)) {
+            messages.send(sender, "player-only");
+            return true;
+        }
+        if (!player.hasPermission(MENU_PERMISSION)) {
+            messages.send(player, "no-permission");
+            return true;
+        }
+        if (!getConfig().getBoolean("menu.enabled", true)) {
+            messages.send(player, "menu-disabled");
+            return true;
+        }
+        if (label.equalsIgnoreCase("compass")) {
+            giveMenuCompass(player);
+            return true;
+        }
+        if (args.length > 1) {
+            messages.send(player, "menu-usage");
+            return true;
+        }
+        String subcommand = args.length == 0 ? "open" : args[0].toLowerCase(Locale.ROOT);
+        switch (subcommand) {
+            case "open" -> {
+                if (!playerMenu.hasCompass(player)) {
+                    giveMenuCompass(player);
+                }
+                playerMenu.openMain(player);
+            }
+            case "give" -> giveMenuCompass(player);
+            default -> messages.send(player, "menu-usage");
+        }
+        return true;
+    }
+
+    private void giveMenuCompass(Player player) {
+        if (playerMenu == null) {
+            return;
+        }
+        switch (playerMenu.giveCompass(player)) {
+            case GIVEN -> messages.send(player, "menu-compass-given");
+            case DROPPED -> messages.send(player, "menu-compass-dropped");
+            case ALREADY_PRESENT -> messages.send(player, "menu-compass-already");
+        }
     }
 
     private boolean handleMuteCommand(CommandSender sender, String[] args) {

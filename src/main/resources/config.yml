@@ -28,59 +28,24 @@ join-leave:
     discord: ""
 
 tab-menu:
-  # Enable the configurable player list (tab menu).
+  # Enable the configurable player-list header and footer.
   enabled: true
   # Refresh interval in ticks (20 ticks = 1 second). Must be at least 1.
   update-interval: 20
-  # Lines shown above the player list. Supports & color codes.
-  # Placeholders: {player}, {online}, {max}, {class}, {class_id}, {stats},
-  # {class_symbol}, {health}, {defense}, {damage}, {speed}, {range},
-  # {combat}, {ranged}.
+  # Lines shown above the vanilla player list. Supports & color codes.
+  # Available placeholders: {player}, {online}, {max}.
   header:
     - "&7You are playing on &b&lPIRATMC"
-  # Lines shown below the player list. Same placeholders as the header.
+  # Lines shown below the vanilla player list. Same placeholders as the header.
   footer:
     - "&8&m                                        "
-    - "&7Profile: &f{player} &8| &7Class: &r{class} &8| &7Combat: &f{combat} &e{class_symbol}"
-  # Format of each player cell. Same placeholders as the header, applied to
-  # that player. {stats} renders the colored bracket
-  # [❤health❈defense⚔damage➤speed◎range]; {class_symbol} renders a
-  # ranged/melee class icon. Leave empty to keep vanilla player names.
-  player-format: "{stats} &f{player} &e{class_symbol} &r{class}"
-  # Virtual player-list columns rendered like a custom multi-column tab list.
-  # Each column is a list of cells, filled top to bottom. Use "{players}" to
-  # expand all online players using player-format. Columns are filled left to
-  # right; short columns are padded with empty rows. Set columns: [] to
-  # disable virtual columns and fall back to legacy player-format cells.
-  columns:
-    - - "&a&lPlayers &f({online})"
-      - "{players}"
-    - - "&a&lProfile &f({player})"
-      - "&7Class: &r{class}"
-      - "&7Combat: &f{combat}"
-      - "&7Symbol: &r{class_symbol}"
-      - ""
-      - "&a&lStats"
-      - "&7HP: &c{health}"
-      - "&7DEF: &9{defense}"
-      - "&7DMG: &6{damage}"
-      - "&7SPD: &a{speed}"
-      - "&7RNG: &d{range}"
-    - - "&a&lInfo"
-      - "&7Server: &bPiratMC"
-      - "&7Online: &f{online}&7/&f{max}"
-      - "&7Your class: &r{class}"
-      - "&7Class ID: &f{class_id}"
-    - - "&a&lOverview"
-      - "&7Stats: &r{stats}"
-      - "&7Ranged: &f{ranged}"
-      - ""
-      - "&7You are playing on"
-      - "&b&lPIRATMC"
-  # Number of rows per column (1-20). The client arranges virtual entries
-  # into columns automatically; DMChat pads and adjusts the row count so the
-  # configured number of columns is preserved.
-  rows: 20
+    - "&7Have a good game!"
+
+menu:
+  # Enable the menu compass and the /menu command.
+  enabled: true
+  # Give the menu compass to a player who joins for the first time.
+  give-on-first-join: true
 
 format:
   # In-game chat format. Available placeholders: {player}, {message}

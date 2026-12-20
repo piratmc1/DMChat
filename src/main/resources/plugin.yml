@@ -22,6 +22,12 @@ commands:
     description: Unmute a player's chat
     usage: /unmute <player>
     permission: dmchat.mute
+  menu:
+    description: Opens the server menu or gives the menu compass
+    usage: /menu [open|give]
+    permission: dmchat.menu
+    aliases:
+      - compass
 
 permissions:
   dmchat.admin:
@@ -33,3 +39,6 @@ permissions:
   dmchat.mute.bypass:
     description: Allows a player to chat while muted
     default: op
+  dmchat.menu:
+    description: Allows using the server menu and the menu compass
+    default: true
