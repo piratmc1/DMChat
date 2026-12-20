@@ -3,6 +3,8 @@ package com.date44.dMChat;
 import com.date44.mCore.Localization;
 import com.date44.mCore.MCore;
 import com.date44.mCore.PluginMessages;
+import com.github.retrooper.packetevents.PacketEvents;
+import io.github.retrooper.packetevents.factory.spigot.SpigotPacketEventsBuilder;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -36,6 +38,27 @@ public final class DMChat extends JavaPlugin {
     private PlayerMuteManager muteManager;
     private DiscordBridge discordBridge;
     private TabMenu tabMenu;
+    private boolean packetEventsLoaded;
+    private boolean packetEventsInitialized;
+
+    @Override
+    public void onLoad() {
+        try {
+            SpigotPacketEventsBuilder.clearBuildCache();
+            PacketEvents.setAPI(SpigotPacketEventsBuilder.build(this));
+            PacketEvents.getAPI().getSettings()
+                    .reEncodeByDefault(false)
+                    .checkForUpdates(false);
+            PacketEvents.getAPI().load();
+            packetEventsLoaded = true;
+        } catch (Throwable throwable) {
+            packetEventsLoaded = false;
+            getLogger().log(
+                    Level.SEVERE,
+                    "Could not load PacketEvents; the virtual tab menu is disabled.",
+                    throwable);
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -55,8 +78,10 @@ public final class DMChat extends JavaPlugin {
             return;
         }
 
+        startPacketEvents();
         saveDefaultConfig();
-        tabMenu = new TabMenu(this, createClassProfiles());
+        VirtualTabList virtualTabList = packetEventsInitialized ? new VirtualTabList() : null;
+        tabMenu = new TabMenu(this, createClassProfiles(), virtualTabList);
         getServer().getPluginManager().registerEvents(tabMenu, this);
         tabMenu.reload();
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
@@ -70,8 +95,43 @@ public final class DMChat extends JavaPlugin {
             tabMenu.stop();
             tabMenu = null;
         }
+        stopPacketEvents();
         stopDiscordBridge();
         core = null;
+    }
+
+    private void startPacketEvents() {
+        if (!packetEventsLoaded) {
+            return;
+        }
+        try {
+            PacketEvents.getAPI().init();
+            packetEventsInitialized = true;
+        } catch (Throwable throwable) {
+            packetEventsInitialized = false;
+            getLogger().log(
+                    Level.SEVERE,
+                    "Could not start PacketEvents; the virtual tab menu is disabled.",
+                    throwable);
+        }
+    }
+
+    private void stopPacketEvents() {
+        if (!packetEventsLoaded) {
+            return;
+        }
+        packetEventsLoaded = false;
+        packetEventsInitialized = false;
+        try {
+            PacketEvents.getAPI().terminate();
+        } catch (Throwable throwable) {
+            getLogger().log(Level.WARNING, "Could not stop PacketEvents cleanly.", throwable);
+        }
+        try {
+            SpigotPacketEventsBuilder.clearBuildCache();
+        } catch (Throwable ignored) {
+            // Nothing else to clean up when the API is already terminated.
+        }
     }
 
     private ClassProfileProvider createClassProfiles() {

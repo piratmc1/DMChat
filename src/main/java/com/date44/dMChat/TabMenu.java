@@ -11,6 +11,8 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -21,28 +23,58 @@ import java.util.regex.Pattern;
 /**
  * Renders a configurable player list (tab menu). Header and footer are
  * rendered for each viewer; player cells include SMClass class statistics
- * when SMClass is available.
+ * when SMClass is available. When PacketEvents is available and columns are
+ * configured, the player list is rendered with per-viewer virtual entries.
  */
 final class TabMenu implements Listener {
     private static final LegacyComponentSerializer LEGACY_SERIALIZER =
             LegacyComponentSerializer.legacyAmpersand();
     private static final String CONFIG_PATH = "tab-menu";
     private static final int DEFAULT_UPDATE_INTERVAL_TICKS = 20;
+    private static final int DEFAULT_ROWS = 20;
+    private static final int MAX_ROWS = 20;
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{([a-z_]+)}");
 
     private static final String DEFAULT_PLAYER_FORMAT =
             "{stats} &f{player} &e{class_symbol} &r{class}";
     private static final List<String> DEFAULT_HEADER = List.of(
-            "&7You are playing on &b&lPIRATMC",
-            "&a&lPlayers &f({online}) &8» &b&lInfo");
+            "&7You are playing on &b&lPIRATMC");
     private static final List<String> DEFAULT_FOOTER = List.of(
             "&8&m                                        ",
-            "&6&lProfile: &r&f{player}",
-            "&7Class: &r{class} &8(&f{class_id}&8) &8| &7Combat: &f{combat} &e{class_symbol}",
-            "&7HP: &f{health} &8| &7DEF: &f{defense} &8| &7DMG: &f{damage} &8| &7SPD: &f{speed} &8| &7RNG: &f{range}");
+            "&7Profile: &f{player} &8| &7Class: &r{class} &8| &7Combat: &f{combat} &e{class_symbol}");
+    private static final List<List<String>> DEFAULT_COLUMNS = List.of(
+            List.of(
+                    "&a&lPlayers &f({online})",
+                    "{players}"),
+            List.of(
+                    "&a&lProfile &f({player})",
+                    "&7Class: &r{class}",
+                    "&7Combat: &f{combat}",
+                    "&7Symbol: &r{class_symbol}",
+                    "",
+                    "&a&lStats",
+                    "&7HP: &c{health}",
+                    "&7DEF: &9{defense}",
+                    "&7DMG: &6{damage}",
+                    "&7SPD: &a{speed}",
+                    "&7RNG: &d{range}"),
+            List.of(
+                    "&a&lInfo",
+                    "&7Server: &bPiratMC",
+                    "&7Online: &f{online}&7/&f{max}",
+                    "&7Your class: &r{class}",
+                    "&7Class ID: &f{class_id}"),
+            List.of(
+                    "&a&lOverview",
+                    "&7Stats: &r{stats}",
+                    "&7Ranged: &f{ranged}",
+                    "",
+                    "&7You are playing on",
+                    "&b&lPIRATMC"));
 
     private final DMChat plugin;
     private final ClassProfileProvider classProfiles;
+    private final VirtualTabList virtualTabList;
 
     private TabMenuSettings settings = TabMenuSettings.disabled();
     private BukkitTask updateTask;
@@ -50,9 +82,10 @@ final class TabMenu implements Listener {
     private boolean showingHeaderFooter;
     private boolean showingPlayerNames;
 
-    TabMenu(DMChat plugin, ClassProfileProvider classProfiles) {
+    TabMenu(DMChat plugin, ClassProfileProvider classProfiles, VirtualTabList virtualTabList) {
         this.plugin = plugin;
         this.classProfiles = classProfiles;
+        this.virtualTabList = virtualTabList;
     }
 
     void reload() {
@@ -76,6 +109,9 @@ final class TabMenu implements Listener {
             updateTask = null;
         }
         active = false;
+        if (virtualTabList != null) {
+            virtualTabList.restoreAll();
+        }
         restorePlayerNames();
         restoreHeaderAndFooter();
     }
@@ -87,6 +123,9 @@ final class TabMenu implements Listener {
 
     @EventHandler
     public void onPlayerQuit(PlayerQuitEvent event) {
+        if (virtualTabList != null) {
+            virtualTabList.forget(event.getPlayer().getUniqueId());
+        }
         scheduleUpdate();
     }
 
@@ -101,12 +140,82 @@ final class TabMenu implements Listener {
             return;
         }
         List<Player> onlinePlayers = List.copyOf(Bukkit.getOnlinePlayers());
+        if (virtualTabList != null && !settings.columns().isEmpty()) {
+            for (Player viewer : onlinePlayers) {
+                virtualTabList.send(viewer, buildVirtualCells(viewer, onlinePlayers));
+                applyHeaderAndFooter(viewer);
+            }
+            return;
+        }
         for (Player player : onlinePlayers) {
             applyPlayerListName(player);
         }
         for (Player viewer : onlinePlayers) {
             applyHeaderAndFooter(viewer);
         }
+    }
+
+    private List<Component> buildVirtualCells(Player viewer, List<Player> onlinePlayers) {
+        int columnCount = settings.columns().size();
+        int rows = effectiveRows(columnCount, settings.rows());
+        SmClassProfile viewerProfile = classProfiles.profileFor(viewer);
+        List<Player> sortedPlayers = onlinePlayers.stream()
+                .sorted(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+        List<Component> cells = new ArrayList<>(columnCount * rows);
+        for (List<String> column : settings.columns()) {
+            List<Component> columnCells = new ArrayList<>(rows);
+            for (String line : column) {
+                if (isPlayersPlaceholder(line)) {
+                    for (Player target : sortedPlayers) {
+                        columnCells.add(renderPlayerCell(target));
+                    }
+                } else {
+                    columnCells.add(render(line, viewer, viewerProfile));
+                }
+            }
+            if (columnCells.size() > rows) {
+                columnCells = new ArrayList<>(columnCells.subList(0, rows));
+            }
+            while (columnCells.size() < rows) {
+                columnCells.add(Component.empty());
+            }
+            cells.addAll(columnCells);
+        }
+        return cells;
+    }
+
+    private Component renderPlayerCell(Player target) {
+        String format = settings.playerFormat();
+        if (format.isBlank()) {
+            return Component.text(target.getName());
+        }
+        return render(format, target, classProfiles.profileFor(target));
+    }
+
+    private static boolean isPlayersPlaceholder(String line) {
+        return line != null && line.trim().equals("{players}");
+    }
+
+    private static int effectiveRows(int columnCount, int requestedRows) {
+        int rows = Math.max(1, Math.min(MAX_ROWS, requestedRows));
+        while (rows < MAX_ROWS && renderedColumns(columnCount * rows) != columnCount) {
+            rows++;
+        }
+        return rows;
+    }
+
+    private static int renderedColumns(int entryCount) {
+        if (entryCount <= 0) {
+            return 0;
+        }
+        int columns = 1;
+        int rows = entryCount;
+        while (rows > MAX_ROWS) {
+            columns++;
+            rows = (entryCount + columns - 1) / columns;
+        }
+        return columns;
     }
 
     private void restorePlayerNames() {
@@ -241,12 +350,16 @@ final class TabMenu implements Listener {
         List<String> footer = readLines(config, CONFIG_PATH + ".footer", DEFAULT_FOOTER);
         String playerFormat = config.getString(
                 CONFIG_PATH + ".player-format", DEFAULT_PLAYER_FORMAT);
+        List<List<String>> columns = readColumns(config);
+        int rows = readRows(config);
         return new TabMenuSettings(
                 enabled,
                 updateIntervalTicks,
                 header,
                 footer,
-                playerFormat == null ? "" : playerFormat);
+                playerFormat == null ? "" : playerFormat,
+                columns,
+                rows);
     }
 
     private int readUpdateInterval(FileConfiguration config) {
@@ -258,6 +371,53 @@ final class TabMenu implements Listener {
         plugin.getLogger().warning("tab-menu.update-interval must be at least 1 tick; using "
                 + DEFAULT_UPDATE_INTERVAL_TICKS + ".");
         return DEFAULT_UPDATE_INTERVAL_TICKS;
+    }
+
+    private int readRows(FileConfiguration config) {
+        String path = CONFIG_PATH + ".rows";
+        int rows = config.getInt(path, DEFAULT_ROWS);
+        if (rows < 1) {
+            plugin.getLogger().warning("tab-menu.rows must be at least 1; using "
+                    + DEFAULT_ROWS + ".");
+            return DEFAULT_ROWS;
+        }
+        if (rows > MAX_ROWS) {
+            plugin.getLogger().warning("tab-menu.rows cannot exceed " + MAX_ROWS
+                    + "; using " + MAX_ROWS + ".");
+            return MAX_ROWS;
+        }
+        return rows;
+    }
+
+    private List<List<String>> readColumns(FileConfiguration config) {
+        String path = CONFIG_PATH + ".columns";
+        if (!config.contains(path)) {
+            return DEFAULT_COLUMNS;
+        }
+        List<?> rawColumns = config.getList(path);
+        if (rawColumns == null) {
+            return DEFAULT_COLUMNS;
+        }
+        if (rawColumns.isEmpty()) {
+            return List.of();
+        }
+        List<List<String>> columns = new ArrayList<>();
+        for (Object rawColumn : rawColumns) {
+            if (rawColumn instanceof List<?> rawLines) {
+                List<String> lines = new ArrayList<>(rawLines.size());
+                for (Object rawLine : rawLines) {
+                    lines.add(rawLine == null ? "" : String.valueOf(rawLine));
+                }
+                columns.add(List.copyOf(lines));
+            } else if (rawColumn instanceof String line) {
+                columns.add(List.of(line));
+            }
+        }
+        if (columns.isEmpty()) {
+            plugin.getLogger().warning("tab-menu.columns is malformed; using defaults.");
+            return DEFAULT_COLUMNS;
+        }
+        return List.copyOf(columns);
     }
 
     private static List<String> readLines(
@@ -280,10 +440,19 @@ final class TabMenu implements Listener {
             int updateIntervalTicks,
             List<String> header,
             List<String> footer,
-            String playerFormat) {
+            String playerFormat,
+            List<List<String>> columns,
+            int rows) {
 
         static TabMenuSettings disabled() {
-            return new TabMenuSettings(false, DEFAULT_UPDATE_INTERVAL_TICKS, List.of(), List.of(), "");
+            return new TabMenuSettings(
+                    false,
+                    DEFAULT_UPDATE_INTERVAL_TICKS,
+                    List.of(),
+                    List.of(),
+                    "",
+                    List.of(),
+                    DEFAULT_ROWS);
         }
     }
 }
