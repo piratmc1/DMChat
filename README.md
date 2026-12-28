@@ -8,7 +8,8 @@
 - **Join and Leave Notifications** — Configurable notifications in Minecraft and Discord.
 - **Configurable Formats** — Customize chat and join/leave message formats in `config.yml`.
 - **Configurable Tab Header and Footer** — Customize the player-list header and footer in `config.yml`. The vanilla player list stays untouched between them.
-- **Compass Menu** — On first join players receive a menu compass; right-clicking it opens a menu with a **Statistics** button showing the player's SMClass class statistics (class, health, defense, damage, speed, range, combat type and online count). Players can also get the compass with `/menu give` or the `/compass` alias.
+- **Compass Menu** — On first join players receive a menu compass; right-clicking it opens a menu with a **Statistics** button showing the player's SMClass class statistics (class, health, defense, damage, speed, range, combat type and online count) and a **Quests** button. Players can also get the compass with `/menu give` or the `/compass` alias.
+- **Quest Journal Screen** — When QDnpc is installed and enabled, the **Quests** button opens a paginated, read-only quest journal with each quest's name, short description, status (unavailable, available, active, ready to turn in, turned in or cooldown), current objective progress, prerequisites, repeatability and cooldown; clicking a quest opens a detail screen with the full description, conditions, progress and rewards. The journal is built from player-specific snapshots through MCore services, so DMChat does not depend on QDnpc internals and still works without QDnpc.
 - **Config Reload** — Reload settings, the tab menu and reconnect the Discord bot with `/dmchat reload`.
 - **Player Chat Mute** — Temporarily or permanently mute individual players with `/mute` and `/unmute`. Mutes are persisted in the shared MCore database and survive restarts.
 - **Localized Messages** — Command responses, menu names, mute notices and default join/leave messages follow each player's language chosen with `/language` and come from the shared MCore language files (`plugins/MCore/lang/<code>.yml`, section `dmchat`).
@@ -20,6 +21,7 @@
 - Java 25.
 - MCore installed and enabled before DMChat. Use an MCore build that includes JDA.
 - SMClass is optional; when installed and enabled, its class statistics are shown in the compass statistics screen.
+- QDnpc is optional; when installed and enabled, the quest journal in the compass menu shows the player's quests through QDnpc's public journal API registered in MCore. Without QDnpc, the journal is empty.
 - A Discord bot with access to your server and the selected text channel.
 
 ## Installation and setup
@@ -121,7 +123,7 @@ format:
 
 Minecraft color codes using `&` are supported in in-game formats and the tab menu. Set `join-leave.to-minecraft` or `join-leave.to-discord` to `false` to disable join/leave notifications on the corresponding side. Empty formats fall back to the localized messages from the shared MCore language files; older configs without the `join-leave` section also use those localized messages. Command responses, menu item names and mute notices are always localized and do not need config entries. Changes to `format.discord-to-minecraft`, `tab-menu` and `menu` apply after `/dmchat reload`, which reconnects the Discord bot and restarts the tab menu task. The tab menu only renders the header and footer; the player list between them stays vanilla.
 
-The menu compass is bound to the player and cannot be dropped. Right-clicking it opens the menu. The **Statistics** button opens a screen with the player's SMClass class, class ID, combat type, ranged flag, health, defense, damage, speed, range, online count and compact stats summary. Without SMClass or a selected class, the screen shows the localized no-class and empty values. The first-join compass is given once per player; `/menu`, `/menu give` or `/compass` gives it again if it was lost.
+The menu compass is bound to the player and cannot be dropped. Right-clicking it opens the menu. The **Statistics** button opens a screen with the player's SMClass class, class ID, combat type, ranged flag, health, defense, damage, speed, range, online count and compact stats summary. Without SMClass or a selected class, the screen shows the localized no-class and empty values. The **Quests** button opens the quest journal screen: up to 45 quests are shown per page with navigation buttons, and selecting a quest opens a read-only detail screen. With QDnpc installed, the screens show the player's current status, objective progress, prerequisites, repeatability, cooldown, completion count and rewards; without QDnpc, the list shows the localized empty message. The first-join compass is given once per player; `/menu`, `/menu give` or `/compass` gives it again if it was lost.
 
 Muted players cannot send Minecraft chat (their messages are cancelled and not forwarded to Discord) unless they have `dmchat.mute.bypass`. Muted players receive a notice with the remaining duration and reason when they try to chat and when they join the server. Mute entries are stored in `plugins/MCore/mcore.db` (table `dmchat_mutes`) through MCore, so they survive restarts and reloads.
 
@@ -130,6 +132,7 @@ Muted players cannot send Minecraft chat (their messages are cancelled and not f
 - Minecraft server software: Paper
 - Platform: Bukkit / Paper plugin API (Adventure)
 - Storage: shared MCore SQLite database (`plugins/MCore/mcore.db`)
+- Optional integrations: `SMClass` (class statistics) and `QDnpc` (read-only quest journal via MCore services), both declared as `softdepend`
 - Developed primarily for the Minecraft and Paper version used by the PiratMC server. Compatibility with other versions is not guaranteed.
 
 ## Purpose
@@ -138,11 +141,12 @@ DMChat was created for the PiratMC server to connect its Minecraft chat with Dis
 
 ## Build
 
-Java 25 and Gradle are required. MCore and SMClass are separate repositories; clone all projects side by side and build MCore first, then SMClass, then DMChat:
+Java 25 and Gradle are required. MCore, SMClass and QDnpc are separate repositories; clone all projects side by side and build MCore first, then SMClass and QDnpc, then DMChat:
 
 ```bash
 git clone https://github.com/piratmc1/MCore.git
 git clone <SMClass-repository-URL>
+git clone <QDnpc-repository-URL>
 git clone <DMChat-repository-URL>
 
 cd MCore
@@ -151,11 +155,14 @@ gradle build
 cd ../SMClass
 gradle build
 
+cd ../QDnpc
+gradle build
+
 cd ../DMChat
 gradle build
 ```
 
-The DMChat JAR is created in `build/libs/`. Install the MCore JAR and the DMChat JAR on your server. The SMClass JAR is optional at runtime; install it as well to show class statistics in the compass menu. DMChat compiles against the SMClass JAR as `compileOnly`, so SMClass must be built before DMChat.
+The DMChat JAR is created in `build/libs/`. Install the MCore JAR and the DMChat JAR on your server. The SMClass and QDnpc JARs are optional at runtime; install them as well to show class statistics and the quest journal in the compass menu. DMChat compiles against the SMClass and QDnpc JARs as `compileOnly`, so both must be built before DMChat.
 
 ## License
 

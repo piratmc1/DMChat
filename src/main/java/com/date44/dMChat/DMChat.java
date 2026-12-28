@@ -12,6 +12,7 @@ import org.jspecify.annotations.NonNull;
 
 import java.sql.SQLException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -38,6 +39,7 @@ public final class DMChat extends JavaPlugin {
     private DiscordBridge discordBridge;
     private TabMenu tabMenu;
     private PlayerMenu playerMenu;
+    private QuestJournalProvider questJournalProvider;
 
     @Override
     public void onEnable() {
@@ -66,7 +68,8 @@ public final class DMChat extends JavaPlugin {
         tabMenu = new TabMenu(this);
         getServer().getPluginManager().registerEvents(tabMenu, this);
         tabMenu.reload();
-        playerMenu = new PlayerMenu(this, createClassProfiles());
+        questJournalProvider = createQuestJournalProvider();
+        playerMenu = new PlayerMenu(this, createClassProfiles(), questJournalProvider);
         getServer().getPluginManager().registerEvents(playerMenu, this);
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
@@ -79,6 +82,7 @@ public final class DMChat extends JavaPlugin {
             playerMenu.closeAll();
             playerMenu = null;
         }
+        questJournalProvider = null;
         if (tabMenu != null) {
             tabMenu.stop();
             tabMenu = null;
@@ -92,6 +96,18 @@ public final class DMChat extends JavaPlugin {
             return SmClassProfileProvider.create();
         }
         return player -> SmClassProfile.EMPTY;
+    }
+
+    private QuestJournalProvider createQuestJournalProvider() {
+        if (!getServer().getPluginManager().isPluginEnabled("QDnpc")) {
+            return player -> List.of();
+        }
+        try {
+            return QDnpcQuestJournalProvider.create(core);
+        } catch (LinkageError error) {
+            getLogger().warning("QDnpc quest journal API is not compatible: " + error.getMessage());
+            return player -> List.of();
+        }
     }
 
     @Override

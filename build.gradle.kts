@@ -13,6 +13,7 @@ dependencies {
     compileOnly("net.dv8tion:JDA:5.3.2")
     compileOnly(files("../MCore/build/libs/MCore-1.0.0.jar"))
     compileOnly(files("../SMClass/build/libs/SMClass-1.0.0.jar"))
+    compileOnly(files("../QDnpc/build/libs/QDnpc-1.0-SNAPSHOT.jar"))
 }
 
 java {
