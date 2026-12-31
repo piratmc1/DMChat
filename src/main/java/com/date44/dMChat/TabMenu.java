@@ -89,6 +89,7 @@ final class TabMenu implements Listener {
         if (!active) {
             return;
         }
+        plugin.count("tab_menu.updates");
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             applyHeaderAndFooter(viewer);
         }

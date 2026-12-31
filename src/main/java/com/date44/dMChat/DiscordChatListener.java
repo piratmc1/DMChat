@@ -34,6 +34,7 @@ public final class DiscordChatListener extends ListenerAdapter {
         TextChannel channel = event.getJDA().getTextChannelById(channelId);
         channelReady.accept(channel);
         if (channel == null) {
+            plugin.count("errors.discord_channel_missing");
             plugin.getLogger().warning(
                     "Discord bot connected, but the configured channel was not found or is unavailable.");
             return;
@@ -61,6 +62,7 @@ public final class DiscordChatListener extends ListenerAdapter {
         String formatted = minecraftMessageFormat
                 .replace("{user}", username)
                 .replace("{message}", message);
+        plugin.count("chat.discord_to_minecraft");
         Component component = LEGACY_SERIALIZER.deserialize(formatted);
         plugin.getServer().getScheduler().runTask(
                 plugin,

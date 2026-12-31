@@ -59,6 +59,17 @@ public final class PlayerMuteManager {
         return getMute(playerId) != null;
     }
 
+    public int activeCount() {
+        long now = System.currentTimeMillis();
+        int count = 0;
+        for (MuteEntry entry : mutes.values()) {
+            if (!entry.isExpired(now)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     public void mute(
             UUID playerId,
             String playerName,

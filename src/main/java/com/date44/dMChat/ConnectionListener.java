@@ -52,6 +52,7 @@ public final class ConnectionListener implements Listener {
             Player player,
             String eventName,
             Consumer<Component> minecraftMessageSetter) {
+        plugin.count("join_leave.minecraft");
         String configured = plugin.getConfig().getString(
                 CONFIG_PATH + eventName + ".minecraft", "");
         if (configured != null && !configured.isBlank()) {
@@ -77,6 +78,7 @@ public final class ConnectionListener implements Listener {
             message = configured.replace("{player}", player.getName());
         }
         if (!message.isBlank()) {
+            plugin.count("join_leave.discord");
             plugin.forwardEventToDiscord(message);
         }
     }

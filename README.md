@@ -15,6 +15,7 @@
 - **Config Reload** — `/dmchat reload` reloads configuration, restarts the tab menu and reconnects the Discord bot; open menu screens are closed.
 - **Localized Messages** — Command responses, menu names and lore, mute notices and default join/leave messages follow each player's language chosen with `/language` and come from the shared MCore language files (`plugins/MCore/lang/<code>.yml`, section `dmchat`).
 - **Shared Libraries via MCore** — JDA and its dependencies, as well as database access, are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
+- **Metrics** — Reports chat, join/leave, mute, menu, tab-menu and error counters, plus `mutes.active` and `discord.connected` gauges, to MCore's metrics endpoint (`GET /metrics`).
 
 ## Requirements
 

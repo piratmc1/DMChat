@@ -29,6 +29,7 @@ public final class ChatListener implements Listener {
         if (!plugin.canBypassMute(event.getPlayer())
                 && plugin.isPlayerMuted(event.getPlayer().getUniqueId())) {
             event.setCancelled(true);
+            plugin.count("chat.muted");
             plugin.sendMuteNotice(event.getPlayer());
             return;
         }

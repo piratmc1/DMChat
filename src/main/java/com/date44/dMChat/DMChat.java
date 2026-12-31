@@ -59,6 +59,7 @@ public final class DMChat extends JavaPlugin {
         try {
             muteManager = new PlayerMuteManager(core);
         } catch (SQLException exception) {
+            core.metrics().increment(this, "errors.storage");
             getLogger().severe("Could not initialize MCore storage: " + exception.getMessage());
             getServer().getPluginManager().disablePlugin(this);
             return;
@@ -74,6 +75,19 @@ public final class DMChat extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         startDiscordBridge();
+        registerMetricsGauges();
+    }
+
+    private void registerMetricsGauges() {
+        core.metrics().clearGauges(this);
+        core.metrics().registerGauge(
+                this,
+                "mutes.active",
+                () -> muteManager == null ? 0 : muteManager.activeCount());
+        core.metrics().registerGauge(
+                this,
+                "discord.connected",
+                () -> discordBridge != null && discordBridge.isConnected() ? 1 : 0);
     }
 
     @Override
@@ -88,6 +102,9 @@ public final class DMChat extends JavaPlugin {
             tabMenu = null;
         }
         stopDiscordBridge();
+        if (core != null) {
+            core.metrics().clear(this);
+        }
         core = null;
     }
 
@@ -105,6 +122,7 @@ public final class DMChat extends JavaPlugin {
         try {
             return QDnpcQuestJournalProvider.create(core);
         } catch (LinkageError error) {
+            count("errors.quest_api");
             getLogger().warning("QDnpc quest journal API is not compatible: " + error.getMessage());
             return player -> List.of();
         }
@@ -229,10 +247,12 @@ public final class DMChat extends JavaPlugin {
                     request.reason(),
                     sender.getName());
         } catch (SQLException exception) {
+            count("errors.storage");
             getLogger().log(Level.SEVERE, "Could not save player mute.", exception);
             messages.send(sender, "mute-save-failed");
             return true;
         }
+        count("mutes.created");
 
         if (request.durationMillis() > 0) {
             messages.send(
@@ -297,6 +317,7 @@ public final class DMChat extends JavaPlugin {
         try {
             removed = muteManager.unmute(target.playerId());
         } catch (SQLException exception) {
+            count("errors.storage");
             getLogger().log(Level.SEVERE, "Could not remove player mute.", exception);
             messages.send(sender, "unmute-save-failed");
             return true;
@@ -306,7 +327,7 @@ public final class DMChat extends JavaPlugin {
             messages.send(sender, "not-muted", "%player%", target.name());
             return true;
         }
-
+        count("mutes.removed");
         messages.send(sender, "unmuted", "%player%", target.name());
         if (target.onlinePlayer() != null) {
             messages.send(target.onlinePlayer(), "unmuted-notice");
@@ -450,7 +471,20 @@ public final class DMChat extends JavaPlugin {
             discordBridge.start();
         } catch (RuntimeException exception) {
             discordBridge = null;
+            count("errors.discord_start");
             getLogger().log(Level.SEVERE, "Could not start the Discord bot.", exception);
+        }
+    }
+
+    void count(String metric) {
+        if (core != null) {
+            core.metrics().increment(this, metric);
+        }
+    }
+
+    void count(String metric, long delta) {
+        if (core != null && delta != 0) {
+            core.metrics().add(this, metric, delta);
         }
     }
 

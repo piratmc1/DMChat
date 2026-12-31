@@ -56,6 +56,7 @@ public final class DiscordBridge {
         String output = format
                 .replace("{player}", playerName)
                 .replace("{message}", message);
+        plugin.count("chat.minecraft_to_discord");
         sendToChannel(target, output);
     }
 
@@ -64,7 +65,12 @@ public final class DiscordBridge {
         if (target == null) {
             return;
         }
+        plugin.count("discord.events_sent");
         sendToChannel(target, content);
+    }
+
+    public boolean isConnected() {
+        return jda != null && jda.getStatus() == JDA.Status.CONNECTED;
     }
 
     private void sendToChannel(TextChannel target, String content) {
@@ -76,8 +82,11 @@ public final class DiscordBridge {
 
         target.sendMessage(output).queue(
                 ignored -> { },
-                error -> plugin.getLogger().warning(
-                        "Could not send message to Discord: " + error.getMessage()));
+                error -> {
+                    plugin.count("errors.discord_send");
+                    plugin.getLogger().warning(
+                            "Could not send message to Discord: " + error.getMessage());
+                });
     }
 
     public void stop() {

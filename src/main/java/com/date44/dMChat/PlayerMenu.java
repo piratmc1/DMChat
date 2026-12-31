@@ -109,6 +109,7 @@ final class PlayerMenu implements Listener {
             plugin.messages().send(viewer, "menu-disabled");
             return;
         }
+        plugin.count("menu.opens");
         MenuHolder holder = new MenuHolder();
         Inventory inventory = Bukkit.createInventory(
                 holder,
@@ -255,6 +256,7 @@ final class PlayerMenu implements Listener {
     }
 
     private void openStats(Player viewer) {
+        plugin.count("menu.stats_opened");
         SmClassProfile profile = classProfiles.profileFor(viewer);
         MenuHolder holder = new MenuHolder();
         Inventory inventory = Bukkit.createInventory(
@@ -281,6 +283,7 @@ final class PlayerMenu implements Listener {
     }
 
     private void openQuestList(Player viewer, int page) {
+        plugin.count("menu.quests_opened");
         List<QuestJournalView> quests = questJournal.quests(viewer);
         int totalPages = Math.max(1, (quests.size() + JOURNAL_PAGE_SIZE - 1) / JOURNAL_PAGE_SIZE);
         int safePage = Math.max(0, Math.min(page, totalPages - 1));
@@ -334,6 +337,7 @@ final class PlayerMenu implements Listener {
     }
 
     private void openQuestDetail(Player viewer, String questId, int page) {
+        plugin.count("menu.quest_detail_opened");
         Optional<QuestJournalView> optional = questJournal.quests(viewer).stream()
                 .filter(quest -> quest.id().equalsIgnoreCase(questId))
                 .findFirst();
