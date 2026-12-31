@@ -3,6 +3,7 @@ package com.date44.dMChat;
 import org.bukkit.Material;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Player-specific quest snapshot rendered by the DMChat quest journal menu.
@@ -32,7 +33,11 @@ record QuestJournalView(
     record Objective(String label, int progress, int amount) {
     }
 
-    sealed interface Reward permits Reward.Experience, Reward.Item, Reward.Command {
+    sealed interface Reward permits
+            Reward.Experience,
+            Reward.Item,
+            Reward.Command,
+            Reward.Reputation {
         record Experience(int amount) implements Reward {
         }
 
@@ -40,6 +45,16 @@ record QuestJournalView(
         }
 
         record Command() implements Reward {
+        }
+
+        record Reputation(String trackId, int amount) implements Reward {
+            public Reputation(int amount) {
+                this("", amount);
+            }
+
+            public Reputation {
+                trackId = trackId == null ? "" : trackId.trim().toLowerCase(Locale.ROOT);
+            }
         }
     }
 }

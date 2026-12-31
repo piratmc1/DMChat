@@ -90,6 +90,10 @@ final class QDnpcQuestJournalProvider implements QuestJournalProvider {
                         new QuestJournalView.Reward.Item(item.itemName(), item.amount());
                 case QuestJournalReward.Command ignored ->
                         new QuestJournalView.Reward.Command();
+                case QuestJournalReward.Reputation reputation ->
+                        new QuestJournalView.Reward.Reputation(
+                                reputation.trackId(),
+                                reputation.amount());
             });
         }
         return List.copyOf(views);

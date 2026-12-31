@@ -1,5 +1,6 @@
 package com.date44.dMChat;
 
+import com.date44.mCore.Reputation;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.Bukkit;
@@ -497,7 +498,16 @@ final class PlayerMenu implements Listener {
                     "%amount%", String.valueOf(item.amount()));
             case QuestJournalView.Reward.Command ignored ->
                     plugin.messages().get(viewer, "quest-journal-reward-command");
+            case QuestJournalView.Reward.Reputation reputation -> plugin.messages().get(
+                    viewer,
+                    "quest-journal-reward-reputation",
+                    "%amount%", formatSigned(reputation.amount()),
+                    "%reputation%", plugin.reputationDisplayName(reputation.trackId()));
         };
+    }
+
+    private static String formatSigned(int value) {
+        return value > 0 ? "+" + value : String.valueOf(value);
     }
 
     private String statusText(Player viewer, QuestJournalStatus status) {
@@ -555,15 +565,35 @@ final class PlayerMenu implements Listener {
                 viewer,
                 "menu-stats-header-name",
                 "%player%", viewer.getName()));
-        meta.lore(plugin.messages().getList(
+        List<Reputation.Track> reputationTracks = plugin.reputationTracks();
+        List<String> reputationValues = new ArrayList<>(reputationTracks.size());
+        String defaultReputation = "0";
+        String defaultTrackId = plugin.defaultReputationTrackId();
+        for (Reputation.Track track : reputationTracks) {
+            String value = Integer.toString(plugin.reputation(viewer.getUniqueId(), track));
+            reputationValues.add(value);
+            if (track.id().equals(defaultTrackId)) {
+                defaultReputation = value;
+            }
+        }
+        List<Component> lore = new ArrayList<>(plugin.messages().getList(
                 viewer,
                 "menu-stats-header-lore",
-                statsPlaceholders(viewer, profile)));
+                statsPlaceholders(viewer, profile, defaultReputation)));
+        for (int index = 0; index < reputationTracks.size(); index++) {
+            Reputation.Track track = reputationTracks.get(index);
+            lore.add(plugin.messages().get(
+                    viewer,
+                    "menu-stats-reputation-line",
+                    "%name%", track.displayName(),
+                    "%value%", reputationValues.get(index)));
+        }
+        meta.lore(lore);
         item.setItemMeta(meta);
         return item;
     }
 
-    private String[] statsPlaceholders(Player viewer, SmClassProfile profile) {
+    private String[] statsPlaceholders(Player viewer, SmClassProfile profile, String reputation) {
         boolean hasClass = profile.hasClass();
         return new String[] {
                 "%player%", viewer.getName(),
@@ -584,6 +614,7 @@ final class PlayerMenu implements Listener {
                 "%damage%", ProfileText.formatNumber(profile.damage()),
                 "%speed%", ProfileText.formatNumber(profile.speed()),
                 "%range%", ProfileText.formatNumber(profile.range()),
+                "%reputation%", reputation,
                 "%online%", Integer.toString(Bukkit.getOnlinePlayers().size()),
                 "%max%", Integer.toString(Bukkit.getMaxPlayers()),
                 "%stats%", ProfileText.statsText(profile),

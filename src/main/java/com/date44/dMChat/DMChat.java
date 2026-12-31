@@ -4,6 +4,7 @@ import com.date44.mCore.Localization;
 import com.date44.mCore.MCore;
 import com.date44.mCore.Metrics;
 import com.date44.mCore.PluginMessages;
+import com.date44.mCore.Reputation;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
@@ -416,6 +417,45 @@ public final class DMChat extends JavaPlugin {
 
     Localization localization() {
         return core.localization();
+    }
+
+    int reputation(UUID playerId) {
+        if (core == null) {
+            return 0;
+        }
+        return reputation(playerId, core.reputation().defaultTrack());
+    }
+
+    int reputation(UUID playerId, Reputation.Track track) {
+        if (core == null) {
+            return track.defaultValue();
+        }
+        try {
+            return core.reputation().get(playerId, track.id());
+        } catch (SQLException exception) {
+            count("errors.reputation");
+            getLogger().log(Level.WARNING, "Could not read player reputation.", exception);
+            return track.defaultValue();
+        }
+    }
+
+    List<Reputation.Track> reputationTracks() {
+        return core == null ? List.of() : core.reputation().tracks();
+    }
+
+    String defaultReputationTrackId() {
+        return core == null ? "" : core.reputation().defaultTrack().id();
+    }
+
+    String reputationDisplayName(String trackId) {
+        if (core == null) {
+            return trackId == null ? "" : trackId;
+        }
+        try {
+            return core.reputation().resolveTrack(trackId).displayName();
+        } catch (IllegalArgumentException exception) {
+            return trackId == null ? "" : trackId;
+        }
     }
 
     boolean isPlayerMuted(UUID playerId) {
