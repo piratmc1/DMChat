@@ -6,6 +6,7 @@
 
 - **Two-Way Chat Bridging** — Forwards Minecraft chat to Discord and Discord messages to Minecraft.
 - **Join and Leave Notifications** — Configurable notifications in Minecraft and Discord, with localized defaults.
+- **Live Channel Topic** — Periodically updates the Discord channel topic with server status and metrics (`online/max`, TPS, MSPT, uptime and any `MCore` plugin counter or gauge). The topic is only edited when the rendered text changes.
 - **Configurable Formats** — Customize the in-game chat format and both forwarding formats in `config.yml`.
 - **Player Chat Mute** — Temporarily or permanently mute individual players with `/mute` and `/unmute`. Mutes are persisted in the shared MCore database and survive restarts.
 - **Configurable Tab Header and Footer** — Customize the player-list header and footer in `config.yml`. The vanilla player list stays untouched between them.
@@ -15,7 +16,7 @@
 - **Config Reload** — `/dmchat reload` reloads configuration, restarts the tab menu and reconnects the Discord bot; open menu screens are closed.
 - **Localized Messages** — Command responses, menu names and lore, mute notices and default join/leave messages follow each player's language chosen with `/language` and come from the shared MCore language files (`plugins/MCore/lang/<code>.yml`, section `dmchat`).
 - **Shared Libraries via MCore** — JDA and its dependencies, as well as database access, are provided by [MCore](https://github.com/piratmc1/MCore), so they are not bundled in the DMChat JAR.
-- **Metrics** — Reports chat, join/leave, mute, menu, tab-menu and error counters, plus `mutes.active` and `discord.connected` gauges, to MCore's metrics endpoint (`GET /metrics`).
+- **Metrics** — Reports chat, join/leave, mute, menu, tab-menu, Discord channel-topic and error counters, plus `mutes.active` and `discord.connected` gauges, to MCore's metrics endpoint (`GET /metrics`).
 
 ## Requirements
 
@@ -24,7 +25,7 @@
 - MCore installed and enabled before DMChat. Use an MCore build that includes JDA.
 - SMClass is optional; when installed and enabled, its class statistics are shown in the compass statistics screen.
 - QDnpc is optional; when installed and enabled, the quest journal in the compass menu shows the player's quests through QDnpc's public journal API registered in MCore. Without QDnpc, the journal is empty.
-- A Discord bot with access to your server and the selected text channel (only needed for the Discord bridge).
+- A Discord bot with access to your server and the selected text channel, including **Manage Channels** in that channel to update the channel topic (only needed for the Discord bridge).
 
 ## Installation and setup
 
@@ -39,7 +40,7 @@
      channel-id: "YOUR_TEXT_CHANNEL_ID"
    ```
 
-4. Enable **Message Content Intent** for the bot in the Discord Developer Portal. Make sure the bot can view and send messages in the selected channel.
+4. Enable **Message Content Intent** for the bot in the Discord Developer Portal. Make sure the bot can view and send messages in the selected channel and has **Manage Channels** there if you want the channel topic to be updated.
 5. Restart the server or run `/dmchat reload`.
 
 To copy a channel ID, enable **Developer Mode** in Discord settings, right-click the channel, and select **Copy Channel ID**. The channel ID must consist of 17–20 digits.
@@ -59,7 +60,7 @@ To copy a channel ID, enable **Developer Mode** in Discord settings, right-click
 
 | Command | Description | Permission |
 |---|---|---|
-| `/dmchat reload` | Reloads the config, restarts the tab menu, closes open menu screens and reconnects the Discord bot. | `dmchat.admin` |
+| `/dmchat reload` | Reloads the config, restarts the tab menu and channel-topic updater, closes open menu screens and reconnects the Discord bot. | `dmchat.admin` |
 | `/mute <player> [duration] [reason]` | Mutes a player's chat. Duration examples: `30s`, `30m`, `2h`, `7d`; omit it or use `permanent` (also `perm`) for a permanent mute. | `dmchat.mute` |
 | `/unmute <player>` | Removes a player's chat mute and notifies the player if they are online. | `dmchat.mute` |
 | `/menu [open\|give]` | Opens the server menu and gives the compass if it is missing (`open`, default), or only gives the compass (`give`). | `dmchat.menu` |
@@ -82,6 +83,11 @@ discord:
   enabled: true
   token: "YOUR_BOT_TOKEN_HERE"
   channel-id: ""
+
+channel-topic:
+  enabled: true
+  update-interval-seconds: 300
+  template: "Online: {online}/{max} | TPS: {tps} | MSPT: {mspt} | Uptime: {uptime}"
 
 chat:
   minecraft-to-discord: true
@@ -119,6 +125,9 @@ format:
 - `discord.enabled` — enables or disables the Discord bridge. When disabled or misconfigured, DMChat logs a warning and the bridge stays off; the rest of the plugin keeps working.
 - `discord.token` — Discord bot token. Must not be empty or `YOUR_BOT_TOKEN_HERE`. Never commit the real token.
 - `discord.channel-id` — ID of the text channel used for the bridge (17–20 digits).
+- `channel-topic.enabled` — enables or disables updating the Discord channel topic with live metrics. When disabled or when the template is empty, no topic updates are sent.
+- `channel-topic.update-interval-seconds` — topic refresh interval in seconds, minimum `60` (default `300`; smaller values fall back to `300` with a warning). Discord rate-limits channel edits (about 2 requests per 10 minutes per channel), so keep this at `300` or higher.
+- `channel-topic.template` — plain-text channel topic template (Discord limit: 1024 characters; longer values are truncated with `...`). Available placeholders: `{online}`, `{max}`, `{tps}`, `{tps_5m}`, `{tps_15m}`, `{mspt}`, `{uptime}` and `{metric:<Plugin>.<metric>}` for any counter or gauge from MCore's metrics snapshot (for example `{metric:DMChat.mutes.active}`, `{metric:RPGuard.pending_restores}`). Unknown placeholders are left as-is. The topic is edited only when the rendered text changes, and the bot needs the **Manage Channels** permission.
 - `chat.minecraft-to-discord` — forwards Minecraft chat to Discord.
 - `chat.discord-to-minecraft` — forwards Discord messages from the selected channel to Minecraft.
 - `join-leave.to-minecraft` — shows join/leave messages in Minecraft.
@@ -138,7 +147,7 @@ Details and limitations:
 - `&` color codes are supported in in-game formats, the tab menu and `join-leave.*.minecraft`. They are not converted for messages sent to Discord.
 - If `format.minecraft-to-discord` or `format.discord-to-minecraft` is missing from the config, built-in fallbacks are used: `**{player}**: {message}` and `&8[&9Discord&8] &f{user}&7: &f{message}`.
 - Discord messages are escaped (`@` becomes `@` followed by a zero-width space) and truncated to 2000 characters. Messages from bots, webhooks and other channels are ignored; attachments and embeds are not forwarded.
-- `/dmchat reload` re-reads `config.yml`, reconnects the Discord bot (so `discord.*` and `format.discord-to-minecraft` are applied again), restarts the tab menu and closes open menu screens. Permissions and the SMClass/QDnpc provider choice are set only when DMChat is enabled; enabling SMClass or QDnpc later requires a server restart.
+- `/dmchat reload` re-reads `config.yml`, reconnects the Discord bot (so `discord.*` and `format.discord-to-minecraft` are applied again), restarts the channel-topic updater and the tab menu and closes open menu screens. Permissions and the SMClass/QDnpc provider choice are set only when DMChat is enabled; enabling SMClass or QDnpc later requires a server restart.
 - Command responses, menu item names/lore, quest-journal texts and mute notices are always localized through MCore and cannot be overridden in `config.yml`. DMChat does not read `messages.*` entries; edit `plugins/MCore/lang/<code>.yml` (section `dmchat`) or add a language file there instead.
 
 The menu compass is bound to the player and dropping it is cancelled. Right-clicking it (in either hand) opens the menu. Open menus cancel all clicks and drags; there is no way to take items out of them. The first-join compass is given once per player; `/menu`, `/menu give` or `/compass` gives it again if it was lost. Without SMClass or a selected class, the statistics screen shows localized empty values. Without QDnpc, the quest journal shows the localized empty message.

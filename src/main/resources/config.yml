@@ -7,6 +7,20 @@ discord:
   # and choose "Copy Channel ID".
   channel-id: ""
 
+channel-topic:
+  # Update the Discord text channel topic with live server metrics.
+  # The bot needs the "Manage Channels" permission in the channel.
+  enabled: true
+  # Refresh interval in seconds. Discord rate-limits topic edits, so values
+  # below 300 may be delayed or rejected by Discord. Must be at least 60.
+  update-interval-seconds: 300
+  # Discord allows up to 1024 characters; longer topics are truncated.
+  # Available placeholders:
+  #   {online}, {max}, {tps}, {tps_5m}, {tps_15m}, {mspt}, {uptime}
+  #   {metric:<Plugin>.<metric>} - counter or gauge from MCore metrics,
+  #   for example {metric:DMChat.mutes.active} or {metric:RPGuard.pending_restores}
+  template: "Online: {online}/{max} | TPS: {tps} | MSPT: {mspt} | Uptime: {uptime}"
+
 chat:
   # Forward messages from Minecraft to Discord.
   minecraft-to-discord: true

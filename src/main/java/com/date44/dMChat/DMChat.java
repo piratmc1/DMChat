@@ -2,6 +2,7 @@ package com.date44.dMChat;
 
 import com.date44.mCore.Localization;
 import com.date44.mCore.MCore;
+import com.date44.mCore.Metrics;
 import com.date44.mCore.PluginMessages;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
@@ -14,6 +15,7 @@ import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.UUID;
 import java.util.logging.Level;
 import java.util.regex.Matcher;
@@ -37,6 +39,7 @@ public final class DMChat extends JavaPlugin {
     private PluginMessages messages;
     private PlayerMuteManager muteManager;
     private DiscordBridge discordBridge;
+    private ChannelTopicUpdater channelTopic;
     private TabMenu tabMenu;
     private PlayerMenu playerMenu;
     private QuestJournalProvider questJournalProvider;
@@ -75,6 +78,8 @@ public final class DMChat extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new ChatListener(this), this);
         getServer().getPluginManager().registerEvents(new ConnectionListener(this), this);
         startDiscordBridge();
+        channelTopic = new ChannelTopicUpdater(this);
+        channelTopic.reload();
         registerMetricsGauges();
     }
 
@@ -100,6 +105,10 @@ public final class DMChat extends JavaPlugin {
         if (tabMenu != null) {
             tabMenu.stop();
             tabMenu = null;
+        }
+        if (channelTopic != null) {
+            channelTopic.stop();
+            channelTopic = null;
         }
         stopDiscordBridge();
         if (core != null) {
@@ -156,6 +165,9 @@ public final class DMChat extends JavaPlugin {
 
         reloadConfig();
         restartDiscordBridge();
+        if (channelTopic != null) {
+            channelTopic.reload();
+        }
         if (tabMenu != null) {
             tabMenu.reload();
         }
@@ -429,6 +441,23 @@ public final class DMChat extends JavaPlugin {
                 "%duration%", PlayerMuteManager.formatDuration(
                         entry.remainingMillis(System.currentTimeMillis())),
                 "%reason%", entry.reason());
+    }
+
+    DiscordBridge discordBridge() {
+        return discordBridge;
+    }
+
+    void onDiscordChannelReady() {
+        if (channelTopic != null) {
+            channelTopic.onChannelReady();
+        }
+    }
+
+    Map<String, Metrics.PluginMetrics> metricsSnapshot() {
+        if (core == null) {
+            return Map.of();
+        }
+        return core.metrics().snapshot();
     }
 
     void forwardToDiscord(String playerName, String message) {

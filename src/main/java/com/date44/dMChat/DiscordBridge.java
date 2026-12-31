@@ -14,6 +14,8 @@ public final class DiscordBridge {
             "**{player}**: {message}";
     private static final int DISCORD_MESSAGE_LIMIT = 2000;
     private static final int TRUNCATED_MESSAGE_LIMIT = DISCORD_MESSAGE_LIMIT - 3;
+    private static final int DISCORD_TOPIC_LIMIT = 1024;
+    private static final int TRUNCATED_TOPIC_LIMIT = DISCORD_TOPIC_LIMIT - 3;
     private static final String ZERO_WIDTH_SPACE = "\u200B";
 
     private final DMChat plugin;
@@ -21,6 +23,7 @@ public final class DiscordBridge {
     private final String channelId;
     private final String minecraftMessageFormat;
     private volatile TextChannel channel;
+    private volatile String lastRequestedTopic;
     private JDA jda;
 
     public DiscordBridge(DMChat plugin, String token, String channelId) {
@@ -40,7 +43,12 @@ public final class DiscordBridge {
                         plugin,
                         channelId,
                         minecraftMessageFormat,
-                        readyChannel -> channel = readyChannel))
+                        readyChannel -> {
+                            channel = readyChannel;
+                            if (readyChannel != null) {
+                                plugin.onDiscordChannelReady();
+                            }
+                        }))
                 .build();
     }
 
@@ -71,6 +79,33 @@ public final class DiscordBridge {
 
     public boolean isConnected() {
         return jda != null && jda.getStatus() == JDA.Status.CONNECTED;
+    }
+
+    /**
+     * Updates the channel topic when the rendered text changed since the last
+     * request. The bot needs the Manage Channels permission in the channel.
+     */
+    public void updateChannelTopic(String topic) {
+        TextChannel target = channel;
+        if (target == null || topic == null) {
+            return;
+        }
+        String output = topic;
+        if (output.length() > DISCORD_TOPIC_LIMIT) {
+            output = output.substring(0, TRUNCATED_TOPIC_LIMIT) + "...";
+        }
+        if (output.equals(lastRequestedTopic)) {
+            return;
+        }
+        lastRequestedTopic = output;
+        target.getManager().setTopic(output).queue(
+                ignored -> plugin.count("discord.topic_updates"),
+                error -> {
+                    lastRequestedTopic = null;
+                    plugin.count("errors.discord_topic");
+                    plugin.getLogger().warning(
+                            "Could not update Discord channel topic: " + error.getMessage());
+                });
     }
 
     private void sendToChannel(TextChannel target, String content) {
